@@ -10,7 +10,7 @@ PGBOUNCER_TAG = "pgbouncer_1_26_2"
 [[components]]
 name = "system-deps"
 ops = [
-  { packages = { build = ["build-essential", "pkg-config", "libssl-dev", "libevent-dev", "libc-ares-dev", "pandoc"], runtime = ["curl", "ca-certificates", "libssl3", "libevent-2.1-7", "libc-ares2", "procps"] } },
+  { packages = { build = ["build-essential", "pkg-config", "libssl-dev", "libevent-dev", "libc-ares-dev", "python3", "pandoc"], runtime = ["curl", "ca-certificates", "libssl3", "libevent-2.1-7", "libc-ares2", "procps"] } },
   { user = { name = "pgbouncer", system = true, create_home = false } },
 ]
 
