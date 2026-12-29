@@ -18,7 +18,7 @@ PG_CRON_VERSION = "1.6.8"
 [[components]]
 name = "ext-deps"
 ops = [
-  { packages = { build = ["build-essential", "git", "pkg-config", "libssl-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libpq-dev", "libreadline-dev", "libxml2-dev", "protobuf-c-compiler", "libprotobuf-c-dev"] } },
+  { packages = { build = ["build-essential", "autoconf", "automake", "git", "pkg-config", "libssl-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libpq-dev", "libreadline-dev", "libxml2-dev", "protobuf-c-compiler", "libprotobuf-c-dev"] } },
 ]
 
 # ============ 2. SERVER C EXTENSIONS ============
