@@ -46,11 +46,12 @@ ops = [
   { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping pg_stat_monitor on PostgreSQL 19+'; else git clone --depth 1 --branch ${PG_STAT_MONITOR_VERSION} https://github.com/percona/pg_stat_monitor.git /tmp/pg_stat_monitor && make -C /tmp/pg_stat_monitor USE_PGXS=1 PG_CONFIG=/usr/local/pgsql/bin/pg_config && make -C /tmp/pg_stat_monitor USE_PGXS=1 PG_CONFIG=/usr/local/pgsql/bin/pg_config install && rm -rf /tmp/pg_stat_monitor; fi" },
 ]
 
+# Skipped on PG 19+ until upstream updates for ReorderBufferTXN.xact_time removal (PG 19 ships built-in pgoutput).
 [[components]]
 name = "decoderbufs"
 needs = ["ext-deps"]
 ops = [
-  { source_install = { type = "git", url = "https://github.com/debezium/postgres-decoderbufs.git", ref = "${DECODERBUFS_VERSION}", strategy = "make", before = [{ generate = { tool = "protoc-c", input = "proto/pg_logicaldec.proto", out = "src/proto" } }] } },
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping decoderbufs on PostgreSQL 19+'; else git clone --depth 1 --branch ${DECODERBUFS_VERSION} https://github.com/debezium/postgres-decoderbufs.git /tmp/decoderbufs && cd /tmp/decoderbufs && protoc-c --c_out=src/proto proto/pg_logicaldec.proto && make PG_CONFIG=/usr/local/pgsql/bin/pg_config && make PG_CONFIG=/usr/local/pgsql/bin/pg_config install && rm -rf /tmp/decoderbufs; fi" },
 ]
 
 [[components]]
