@@ -9,6 +9,13 @@ const PGDATA = env.get("PGDATA", "/opt/containers/data");
 const PGCONFIG = env.get("PGCONFIG", "/opt/containers/config");
 const PGLOG = env.get("PGLOG", "/opt/containers/logs");
 const PGRUN = env.get("PGRUN", "/opt/containers/run");
+// Dua direktori socket, selalu. Server menulis socket ke PGRUN (path ternormalisasi
+// milik image ini), sedangkan klien libpq dikompilasi dengan /tmp sebagai default.
+// Tanpa /tmp di daftar, klien tanpa -h (psql polos, pg_isready, dan conninfo dblink
+// tanpa host seperti dblink('dbname=...') yang dipakai query report ERP) gagal
+// dengan "No such file or directory", dan setiap deployment harus menambal lewat
+// POSTGRESQL_CONFIG_UNIX_SOCKET_DIRECTORIES. Itu tidak perlu lagi.
+const PG_SOCKET_DIRS = PGRUN + ",/tmp";
 const PGBACKUP = env.get("PGBACKUP", "/opt/containers/backup");
 
 // PostgreSQL identity / connection defaults.
@@ -90,6 +97,7 @@ module.exports = {
 	PGCONFIG,
 	PGLOG,
 	PGRUN,
+	PG_SOCKET_DIRS,
 	PGBACKUP,
 	PG_USER,
 	PG_GROUP,

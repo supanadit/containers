@@ -11,6 +11,7 @@ const {
 	PG_GROUP,
 	PG_PORT,
 	PG_TZ,
+	PG_SOCKET_DIRS,
 	STANZA,
 	PATRONI_ENABLE,
 	PGBACKREST_ENABLE,
@@ -40,7 +41,7 @@ const postgresqlConfTemplate = config.build({
 	properties: [
 		["listen_addresses", "'*'"],
 		["port", PG_PORT],
-		["unix_socket_directories", "'" + PGRUN + "'"],
+		["unix_socket_directories", "'" + PG_SOCKET_DIRS + "'"],
 		["max_connections", "100"],
 		["shared_buffers", "256MB"],
 		["effective_cache_size", "1GB"],
@@ -522,7 +523,7 @@ const patroniYaml = yaml.build({
 			},
 		},
 		parameters: {
-			unix_socket_directories: PGRUN,
+			unix_socket_directories: PG_SOCKET_DIRS,
 			timezone: PG_TZ,
 		},
 		...citusEnabled ? { shared_preload_libraries: "citus" } : {},
@@ -548,7 +549,8 @@ function postgresFiles() {
 		// container template (mirrors bash 03-config.sh), then env overrides
 		// (smart-quoted). initdb creates a default postgresql.conf first, so
 		// createOnly would skip this and postgres would run without
-		// unix_socket_directories = PGRUN (listening on /tmp instead).
+		// unix_socket_directories = PG_SOCKET_DIRS (PGRUN plus /tmp for libpq
+		// clients, which default to /tmp).
 		{
 			path: POSTGRES_CONF,
 			operations: [{ type: "replace", value: postgresqlConfTemplate }],

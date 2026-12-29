@@ -58,6 +58,16 @@ docker compose -f "$COMPOSE_FILE" exec -T "$SERVICE" pg_isready -h "$PG_SOCKET" 
 echo "  PASS"
 
 echo ""
+echo "Test 1b: socket also present in libpq's default dir (/tmp)"
+# Regression guard: without /tmp in unix_socket_directories, hostless clients
+# (bare `psql`, dblink('dbname=...') conninfos) fail with "No such file or
+# directory" and every deployment has to set
+# POSTGRESQL_CONFIG_UNIX_SOCKET_DIRECTORIES by hand.
+docker compose -f "$COMPOSE_FILE" exec -T "$SERVICE" test -S /tmp/.s.PGSQL.5432 \
+  || { echo "  FAIL: /tmp/.s.PGSQL.5432 missing (unix_socket_directories must include /tmp)"; exit 1; }
+echo "  PASS"
+
+echo ""
 echo "Test 2: SELECT 1"
 result=$(docker compose -f "$COMPOSE_FILE" exec -T "$SERVICE" psql -h "$PG_SOCKET" -U postgres -tA -c "SELECT 1;" | tr -d '[:space:]')
 [ "$result" = "1" ] && echo "  PASS" || { echo "  FAIL: expected '1', got '$result'"; exit 1; }
