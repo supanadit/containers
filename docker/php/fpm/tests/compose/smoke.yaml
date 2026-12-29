@@ -1,0 +1,21 @@
+# Smoke test — standalone php-fpm with runtime-enabled PECL extensions and OPcache.
+services:
+  php-fpm:
+    image: php-fpm:test
+    environment:
+      PHP_MEMORY_LIMIT: "256M"
+      PHP_EXTENSIONS: "redis,memcached,imagick,apcu,igbinary"
+      PHP_OPCACHE_ENABLE: "true"
+      PHP_FPM_LISTEN: "0.0.0.0:9000"
+      PHP_FPM_LOW_MEMORY_MODE: "true"
+    volumes:
+      - php-data:/opt/containers/data
+      - php-config:/opt/containers/config
+      - php-logs:/opt/containers/logs
+      - php-run:/opt/containers/run
+
+volumes:
+  php-data:
+  php-config:
+  php-logs:
+  php-run:

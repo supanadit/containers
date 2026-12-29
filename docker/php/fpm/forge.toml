@@ -1,0 +1,79 @@
+[project]
+name = "php-fpm"
+description = "PHP-FPM built from source with core extensions, optional PECL modules, Composer, and PIE"
+no_cache = true
+
+# Values come from Dockerfile ARG (passed via --var) or environment.
+[vars]
+PHP_VERSION = "8.3.38"
+COMPOSER_VERSION = "2.11.4"
+PIE_VERSION = "1.5.3"
+PHPREDIS_REF = ""
+PHP_MEMCACHED_REF = ""
+PHP_IMAGICK_REF = ""
+PHP_APCU_REF = ""
+PHP_IGBINARY_REF = ""
+ARCH = "amd64"
+
+# ============ 1. SYSTEM LAYER ============
+
+# Build deps for PHP and PECL extensions; runtime libs are kept for the final
+# image. `apt` is intentionally NOT removed in cleanup so child images
+# (php-nginx, php-caddy, php-roadrunner, php-swoole, php-cli, WordPress) can
+# install packages or compile niche extensions via PIE cleanly.
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["wget", "unzip", "git", "build-essential", "perl", "pkg-config", "autoconf", "flex", "bison", "libssl-dev", "libxml2-dev", "libsqlite3-dev", "libcurl4-openssl-dev", "libonig-dev", "zlib1g-dev", "libzip-dev", "libicu-dev", "libgd-dev", "libjpeg-dev", "libpng-dev", "libfreetype6-dev", "libwebp-dev", "libbz2-dev", "libpq-dev", "libgmp-dev", "libmemcached-dev", "libmagickwand-dev"], runtime = ["libssl3", "libxml2", "libsqlite3-0", "libonig5", "zlib1g", "curl", "ca-certificates", "libzip4", "libicu72", "libgd3", "libjpeg62-turbo", "libpng16-16", "libfreetype6", "libwebp7", "libbz2-1.0", "libpq5", "libgmp10", "libcurl4", "libmemcached11", "libmagickcore-6.q16-6", "libmagickwand-6.q16-6", "imagemagick", "procps", "tzdata"] } },
+  { user = { name = "www-data", system = true, create_home = false } },
+  { mkdir = [{ path = "/var/www/html", mode = "0755", owner = "www-data" }, { path = "/opt/container", mode = "0755" }, { path = "/usr/local/etc/php/conf.d", mode = "0755", owner = "www-data" }] },
+]
+
+# ============ 2. PHP-FPM + OPTIONAL SHARED PECL EXTENSIONS ============
+
+# Core extensions cover databases (MySQL, MariaDB, PostgreSQL, SQLite), web/media
+# (GD/WebP/FreeType, intl, zip, bz2, soap, exif, gmp), and async/worker runtimes
+# (pcntl, sockets). Prebuilt PECL modules (redis, memcached, imagick, apcu,
+# igbinary) are installed in extension_dir and disabled by default (toggled via
+# PHP_EXTENSIONS or /usr/local/etc/php/conf.d/).
+[[components]]
+name = "php"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "archive", url = "https://www.php.net/distributions/php-${PHP_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local", jobs = 4, flags = ["--enable-fpm", "--with-fpm-user=www-data", "--with-fpm-group=www-data", "--with-config-file-path=/usr/local/lib", "--with-config-file-scan-dir=/usr/local/etc/php/conf.d", "--enable-mbstring", "--enable-gd", "--with-jpeg", "--with-freetype", "--with-webp", "--enable-intl", "--enable-exif", "--with-curl", "--with-openssl", "--with-pdo-mysql", "--with-mysqli", "--with-pdo-pgsql", "--with-pgsql", "--with-zlib", "--with-bz2", "--with-zip", "--with-gmp", "--enable-bcmath", "--enable-calendar", "--enable-ftp", "--enable-soap", "--enable-pcntl", "--enable-sockets"], after = [{ raw = "cp php.ini-production /usr/local/lib/php.ini" }, { raw = "sed -i 's|;date.timezone =|date.timezone = UTC|' /usr/local/lib/php.ini" }, { raw = "ln -sfn \"$(/usr/local/bin/php-config --extension-dir)\" /usr/local/lib/php/extension-dir" }, { raw = "if [ -n '${PHPREDIS_REF}' ]; then git clone --depth 1 --branch '${PHPREDIS_REF}' https://github.com/phpredis/phpredis.git /tmp/phpredis; else git clone --depth 1 https://github.com/phpredis/phpredis.git /tmp/phpredis; fi && cd /tmp/phpredis && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/phpredis" }, { raw = "if [ -n '${PHP_MEMCACHED_REF}' ]; then git clone --depth 1 --branch '${PHP_MEMCACHED_REF}' https://github.com/php-memcached-dev/php-memcached.git /tmp/php-memcached; else git clone --depth 1 https://github.com/php-memcached-dev/php-memcached.git /tmp/php-memcached; fi && cd /tmp/php-memcached && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/php-memcached" }, { raw = "if [ -n '${PHP_IMAGICK_REF}' ]; then git clone --depth 1 --branch '${PHP_IMAGICK_REF}' https://github.com/Imagick/imagick.git /tmp/imagick; else git clone --depth 1 https://github.com/Imagick/imagick.git /tmp/imagick; fi && cd /tmp/imagick && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/imagick" }, { raw = "if [ -n '${PHP_APCU_REF}' ]; then git clone --depth 1 --branch '${PHP_APCU_REF}' https://github.com/krakjoe/apcu.git /tmp/apcu; else git clone --depth 1 https://github.com/krakjoe/apcu.git /tmp/apcu; fi && cd /tmp/apcu && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/apcu" }, { raw = "if [ -n '${PHP_IGBINARY_REF}' ]; then git clone --depth 1 --branch '${PHP_IGBINARY_REF}' https://github.com/igbinary/igbinary.git /tmp/igbinary; else git clone --depth 1 https://github.com/igbinary/igbinary.git /tmp/igbinary; fi && cd /tmp/igbinary && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/igbinary" }], verify = [{ file = "/usr/local/bin/php" }, { file = "/usr/local/sbin/php-fpm" }, { file = "/usr/local/lib/php.ini" }] } },
+]
+
+# ============ 3. COMPOSER & PIE ============
+
+[[components]]
+name = "composer"
+needs = ["php"]
+ops = [
+  { raw = "curl -fsSL https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar -o /usr/local/bin/composer && chmod 0755 /usr/local/bin/composer" },
+  { verify = [{ file = "/usr/local/bin/composer" }] },
+]
+
+[[components]]
+name = "pie"
+needs = ["php"]
+ops = [
+  { raw = "curl -fsSL https://github.com/php/pie/releases/download/${PIE_VERSION}/pie.phar -o /usr/local/bin/pie && chmod 0755 /usr/local/bin/pie" },
+  { verify = [{ file = "/usr/local/bin/pie" }] },
+]
+
+# ============ 4. IMAGE CLEANUP ============
+
+# Strip build-only packages, static libs, docs and non-English locales.
+# NOTE: `apt` and `apt-utils` are intentionally kept for child images.
+[[components]]
+name = "cleanup"
+needs = ["php", "composer", "pie"]
+ops = [
+  { packages = { remove = ["wget", "unzip", "git", "build-essential", "perl", "pkg-config", "autoconf", "flex", "bison", "libssl-dev", "libxml2-dev", "libsqlite3-dev", "libcurl4-openssl-dev", "libonig-dev", "zlib1g-dev", "libzip-dev", "libicu-dev", "libgd-dev", "libjpeg-dev", "libpng-dev", "libfreetype6-dev", "libwebp-dev", "libbz2-dev", "libpq-dev", "libgmp-dev", "libmemcached-dev", "libmagickwand-dev", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
+  { raw = "find /usr/local -name '*.a' -delete 2>/dev/null || true" },
+  { raw = "find /usr/local -name '*.la' -delete 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name man -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name info -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true" },
+]

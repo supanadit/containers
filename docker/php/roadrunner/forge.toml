@@ -1,0 +1,15 @@
+[project]
+name = "php-roadrunner"
+description = "RoadRunner application server binary layered on php-fpm"
+no_cache = true
+
+[vars]
+ROADRUNNER_VERSION = "3.5.0"
+ARCH = "amd64"
+
+[[components]]
+name = "roadrunner"
+ops = [
+  { binary_install = { url = "https://github.com/roadrunner-server/roadrunner/releases/download/v${ROADRUNNER_VERSION}/roadrunner-${ROADRUNNER_VERSION}-linux-${ARCH}.tar.gz", copy = [{ from = "roadrunner-${ROADRUNNER_VERSION}-linux-${ARCH}/rr", to = "/usr/local/bin/rr", mode = "0755" }] } },
+  { verify = [{ file = "/usr/local/bin/rr" }] },
+]

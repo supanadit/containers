@@ -1,0 +1,79 @@
+name: Build and Publish PHP FrankenPHP Container
+permissions:
+  contents: read
+  packages: write
+
+on:
+  push:
+    tags:
+      - 'php-frankenphp-*'
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      container: ${{ steps.extract.outputs.container }}
+      revision: ${{ steps.extract.outputs.revision }}
+      matrix: ${{ steps.versions.outputs.matrix }}
+      context: ${{ steps.versions.outputs.context }}
+    steps:
+      - name: Extract container and revision
+        id: extract
+        run: |
+          TAG=${{ github.ref_name }}
+          IFS='-' read -ra parts <<< "$TAG"
+          if [ ${#parts[@]} -eq 3 ] && [ "${parts[0]}" = "php" ] && [ "${parts[1]}" = "frankenphp" ]; then
+            CONTAINER="php-frankenphp"
+            REVISION=${parts[2]}
+          else
+            echo "Invalid tag format for PHP FrankenPHP. Expected: php-frankenphp-<revision> (e.g. php-frankenphp-r0.0.1)"
+            exit 1
+          fi
+          echo "container=$CONTAINER" >> $GITHUB_OUTPUT
+          echo "revision=$REVISION" >> $GITHUB_OUTPUT
+
+      - name: Set matrix and context for PHP FrankenPHP
+        id: versions
+        run: |
+          MATRIX='[
+            {"version": "8.3.38", "php_version": "8.3.38", "frankenphp_version": "1.14.3", "go_version": "1.26.12"},
+            {"version": "8.4.29", "php_version": "8.4.29", "frankenphp_version": "1.14.3", "go_version": "1.26.12"},
+            {"version": "8.5.14", "php_version": "8.5.14", "frankenphp_version": "1.14.3", "go_version": "1.26.12"},
+            {"version": "8.6.1", "php_version": "8.6.1", "frankenphp_version": "1.14.3", "go_version": "1.26.12"}
+          ]'
+          MATRIX_COMPACT=$(printf '%s' "$MATRIX" | tr -d '\n' | sed 's/  */ /g')
+          echo "matrix=$MATRIX_COMPACT" >> $GITHUB_OUTPUT
+          echo "context=docker/php/frankenphp" >> $GITHUB_OUTPUT
+
+  build:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GCR_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ needs.setup.outputs.context }}
+          push: true
+          build-args: |
+            PHP_VERSION=${{ matrix.php_version }}
+            FRANKENPHP_VERSION=${{ matrix.frankenphp_version }}
+            GO_VERSION=${{ matrix.go_version }}
+          tags: ghcr.io/${{ github.repository_owner }}/containers/${{ needs.setup.outputs.container }}:${{ matrix.version }}-${{ needs.setup.outputs.revision }}
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-php-frankenphp-${{ matrix.version }}
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-php-frankenphp-${{ matrix.version }},mode=max,ignore-error=true

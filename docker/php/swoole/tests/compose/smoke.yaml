@@ -1,0 +1,23 @@
+# Smoke test — php-swoole running a real Swoole HTTP coroutine server on :8081 as www-data.
+services:
+  php-swoole:
+    image: php-swoole:test
+    environment:
+      SWOOLE_PORT: "8081"
+      SWOOLE_SCRIPT: "/var/www/html/server.php"
+      SWOOLE_HEALTH_PATH: "/"
+      PHP_MEMORY_LIMIT: "256M"
+      PHP_EXTENSIONS: "redis,memcached,imagick,apcu,igbinary"
+      PHP_OPCACHE_ENABLE: "true"
+    volumes:
+      - ../fixtures/server.php:/var/www/html/server.php:ro,z
+      - php-data:/opt/containers/data
+      - php-config:/opt/containers/config
+      - php-logs:/opt/containers/logs
+      - php-run:/opt/containers/run
+
+volumes:
+  php-data:
+  php-config:
+  php-logs:
+  php-run:

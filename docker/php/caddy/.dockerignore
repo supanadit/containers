@@ -1,0 +1,16 @@
+.git/
+.gitignore
+.gitattributes
+*.md
+!README.md
+docs/
+CHANGELOG*
+LICENSE*
+tests/
+test/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Dockerfile*
+!Dockerfile

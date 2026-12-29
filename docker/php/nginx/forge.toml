@@ -1,0 +1,48 @@
+[project]
+name = "php-nginx"
+description = "NGINX (built from source) and nginx-prometheus-exporter layered on php-fpm"
+no_cache = true
+
+[vars]
+NGINX_VERSION = "1.30.9"
+NGINX_EXPORTER_VERSION = "1.5.5"
+ARCH = "amd64"
+
+# ============ 1. SYSTEM LAYER ============
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["build-essential", "libpcre2-dev", "libssl-dev", "zlib1g-dev"], runtime = ["libpcre2-8-0"] } },
+]
+
+# ============ 2. NGINX ============
+
+[[components]]
+name = "nginx"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "archive", url = "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/nginx", jobs = 4, flags = ["--sbin-path=/usr/local/nginx/sbin/nginx", "--conf-path=/usr/local/nginx/conf/nginx.conf", "--pid-path=/opt/containers/run/nginx.pid", "--error-log-path=/opt/containers/logs/nginx/error.log", "--http-log-path=/opt/containers/logs/nginx/access.log", "--user=www-data", "--group=www-data", "--with-threads", "--with-http_ssl_module", "--with-http_v2_module", "--with-http_realip_module", "--with-http_gzip_static_module", "--with-http_stub_status_module"], verify = [{ file = "/usr/local/nginx/sbin/nginx" }, { file = "/usr/local/nginx/conf/mime.types" }] } },
+]
+
+# ============ 3. NGINX PROMETHEUS EXPORTER ============
+
+[[components]]
+name = "nginx-exporter"
+needs = ["system-deps"]
+ops = [
+  { binary_install = { url = "https://github.com/nginx/nginx-prometheus-exporter/releases/download/v${NGINX_EXPORTER_VERSION}/nginx-prometheus-exporter_${NGINX_EXPORTER_VERSION}_linux_${ARCH}.tar.gz", copy = [{ from = "nginx-prometheus-exporter", to = "/usr/local/bin/nginx-prometheus-exporter", mode = "0755" }] } },
+  { verify = [{ file = "/usr/local/bin/nginx-prometheus-exporter" }] },
+]
+
+# ============ 4. CLEANUP ============
+
+# Keep `apt` intact so child images (WordPress, custom apps) can install extra packages.
+[[components]]
+name = "cleanup"
+needs = ["nginx", "nginx-exporter"]
+ops = [
+  { packages = { remove = ["build-essential", "libpcre2-dev", "libssl-dev", "zlib1g-dev"] } },
+  { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name man -exec rm -rf {} + 2>/dev/null || true" },
+]

@@ -1,0 +1,97 @@
+name: Build and Publish PHP Apache Container
+permissions:
+  contents: read
+  packages: write
+
+on:
+  push:
+    tags:
+      - 'php-apache-*'
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      container: ${{ steps.extract.outputs.container }}
+      revision: ${{ steps.extract.outputs.revision }}
+      matrix: ${{ steps.versions.outputs.matrix }}
+      context: ${{ steps.versions.outputs.context }}
+    steps:
+      - name: Extract container and revision
+        id: extract
+        run: |
+          TAG=${{ github.ref_name }}
+          IFS='-' read -ra parts <<< "$TAG"
+          if [ ${#parts[@]} -eq 3 ] && [ "${parts[0]}" = "php" ] && [ "${parts[1]}" = "apache" ]; then
+            CONTAINER="php-apache"
+            REVISION=${parts[2]}
+          else
+            echo "Invalid tag format for PHP Apache. Expected: php-apache-<revision> (e.g. php-apache-r0.0.1)"
+            exit 1
+          fi
+          echo "container=$CONTAINER" >> $GITHUB_OUTPUT
+          echo "revision=$REVISION" >> $GITHUB_OUTPUT
+
+      - name: Set matrix and context for PHP Apache
+        id: versions
+        run: |
+          # Supported PHP release branches paired with the single active Apache 2.4.x track.
+          # Mirrors the PostgreSQL matrix release pattern: pushing php-apache-<revision>
+          # builds and publishes every supported PHP branch in parallel.
+          MATRIX='[
+            {"version": "8.3.38", "php_version": "8.3.38", "apache_version": "2.4.66", "apache_sha256": "442184763b60936471b88a91275f79d2407733b7aac27e345f270e8bc31c3d49", "apr_version": "1.7.6", "apr_sha256": "6a10e7f7430510600af25fabf466e1df61aaae910bf1dc5d10c44a4433ccc81d", "apr_util_version": "1.6.5", "apr_util_sha256": "f43a1c8c79eef497a022ec6c99dddbdf57e42001da6ccbfae259631ed5aa2805", "apache_exporter_version": "1.0.10"},
+            {"version": "8.4.29", "php_version": "8.4.29", "apache_version": "2.4.66", "apache_sha256": "442184763b60936471b88a91275f79d2407733b7aac27e345f270e8bc31c3d49", "apr_version": "1.7.6", "apr_sha256": "6a10e7f7430510600af25fabf466e1df61aaae910bf1dc5d10c44a4433ccc81d", "apr_util_version": "1.6.5", "apr_util_sha256": "f43a1c8c79eef497a022ec6c99dddbdf57e42001da6ccbfae259631ed5aa2805", "apache_exporter_version": "1.0.10"},
+            {"version": "8.5.14", "php_version": "8.5.14", "apache_version": "2.4.66", "apache_sha256": "442184763b60936471b88a91275f79d2407733b7aac27e345f270e8bc31c3d49", "apr_version": "1.7.6", "apr_sha256": "6a10e7f7430510600af25fabf466e1df61aaae910bf1dc5d10c44a4433ccc81d", "apr_util_version": "1.6.5", "apr_util_sha256": "f43a1c8c79eef497a022ec6c99dddbdf57e42001da6ccbfae259631ed5aa2805", "apache_exporter_version": "1.0.10"},
+            {"version": "8.6.1", "php_version": "8.6.1", "apache_version": "2.4.66", "apache_sha256": "442184763b60936471b88a91275f79d2407733b7aac27e345f270e8bc31c3d49", "apr_version": "1.7.6", "apr_sha256": "6a10e7f7430510600af25fabf466e1df61aaae910bf1dc5d10c44a4433ccc81d", "apr_util_version": "1.6.5", "apr_util_sha256": "f43a1c8c79eef497a022ec6c99dddbdf57e42001da6ccbfae259631ed5aa2805", "apache_exporter_version": "1.0.10"}
+          ]'
+          # Compact JSON to single line for GITHUB_OUTPUT.
+          MATRIX_COMPACT=$(printf '%s' "$MATRIX" | tr -d '\n' | sed 's/  */ /g')
+          CONTEXT="docker/php/apache"
+          echo "matrix=$MATRIX_COMPACT" >> $GITHUB_OUTPUT
+          echo "context=$CONTEXT" >> $GITHUB_OUTPUT
+
+  build:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set image tag
+        id: tag
+        run: |
+          VERSION=${{ matrix.version }}
+          REVISION=${{ needs.setup.outputs.revision }}
+          TAG="$VERSION-$REVISION"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GCR_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ needs.setup.outputs.context }}
+          push: true
+          build-args: |
+            PHP_VERSION=${{ matrix.php_version }}
+            APACHE_VERSION=${{ matrix.apache_version }}
+            APACHE_SHA256=${{ matrix.apache_sha256 }}
+            APR_VERSION=${{ matrix.apr_version }}
+            APR_SHA256=${{ matrix.apr_sha256 }}
+            APR_UTIL_VERSION=${{ matrix.apr_util_version }}
+            APR_UTIL_SHA256=${{ matrix.apr_util_sha256 }}
+            APACHE_EXPORTER_VERSION=${{ matrix.apache_exporter_version }}
+          tags: ghcr.io/${{ github.repository_owner }}/containers/${{ needs.setup.outputs.container }}:${{ steps.tag.outputs.tag }}
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-php-apache-${{ matrix.version }}
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-php-apache-${{ matrix.version }},mode=max,ignore-error=true

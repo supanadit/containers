@@ -1,0 +1,67 @@
+name: PR Test - PHP Swoole
+
+permissions:
+  contents: read
+  packages: write
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docker/php/swoole/**'
+
+concurrency:
+  group: pr-test-php-swoole-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check if docs-only PR
+        id: skip-check
+        run: |
+          if [[ "${{ github.event.pull_request.title }}" =~ ^docs(\(.+\))?: ]]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "run-tests=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Set up Docker Buildx
+        if: steps.skip-check.outputs.skip != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR (registry build cache)
+        if: steps.skip-check.outputs.skip != 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build PHP Swoole image (registry cache)
+        if: steps.skip-check.outputs.skip != 'true'
+        uses: docker/build-push-action@v5
+        with:
+          context: docker/php/swoole
+          load: true
+          tags: php-swoole:test
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-php-swoole
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-php-swoole,mode=max,ignore-error=true
+
+      - name: Run test suites
+        if: steps.skip-check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          suites=(docker/php/swoole/tests/scripts/run-*.sh)
+          [ ${#suites[@]} -gt 0 ] || { echo "::error::no run-*.sh under docker/php/swoole/tests"; exit 1; }
+          for suite in "${suites[@]}"; do
+            echo "::group::$(basename "$suite")"
+            bash "$suite" || { echo "::endgroup::"; echo "::error::php-swoole: $(basename "$suite") failed"; exit 1; }
+            echo "::endgroup::"
+          done

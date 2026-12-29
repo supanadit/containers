@@ -1,0 +1,27 @@
+# Smoke test — php-frankenphp (ZTS PHP + embedded Caddy) on :8081 with PECL
+# extensions, OPcache, Brotli/zstd/gzip compression, security baseline, and metrics.
+services:
+  php-frankenphp:
+    image: php-frankenphp:test
+    environment:
+      FRANKENPHP_PORT: "8081"
+      PHP_MEMORY_LIMIT: "256M"
+      PHP_EXTENSIONS: "redis,memcached,imagick,apcu,igbinary"
+      PHP_OPCACHE_ENABLE: "true"
+      CADDY_METRICS: "true"
+      CADDY_METRICS_PORT: "2019"
+      IS_SECURITY_BASELINE: "true"
+      IS_COMPRESSION: "true"
+      HEALTHCHECK_PATH: "/index.php"
+    volumes:
+      - ../fixtures/index.php:/var/www/html/index.php:ro,z
+      - php-data:/opt/containers/data
+      - php-config:/opt/containers/config
+      - php-logs:/opt/containers/logs
+      - php-run:/opt/containers/run
+
+volumes:
+  php-data:
+  php-config:
+  php-logs:
+  php-run:

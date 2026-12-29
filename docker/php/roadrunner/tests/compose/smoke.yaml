@@ -1,0 +1,23 @@
+# Smoke test — php-roadrunner running rr serve with status, metrics, extensions, Composer, and PIE.
+services:
+  php-roadrunner:
+    image: php-roadrunner:test
+    environment:
+      RR_PORT: "8081"
+      RR_STATUS_PORT: "2114"
+      RR_METRICS: "true"
+      RR_METRICS_PORT: "2112"
+      PHP_MEMORY_LIMIT: "256M"
+      PHP_EXTENSIONS: "redis,memcached,imagick,apcu,igbinary"
+      PHP_OPCACHE_ENABLE: "true"
+    volumes:
+      - php-data:/opt/containers/data
+      - php-config:/opt/containers/config
+      - php-logs:/opt/containers/logs
+      - php-run:/opt/containers/run
+
+volumes:
+  php-data:
+  php-config:
+  php-logs:
+  php-run:

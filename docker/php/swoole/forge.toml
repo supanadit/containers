@@ -1,0 +1,31 @@
+[project]
+name = "php-swoole"
+description = "Swoole coroutine extension compiled against php-fpm"
+no_cache = true
+
+[vars]
+SWOOLE_VERSION = "6.3.3"
+ARCH = "amd64"
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["build-essential", "autoconf", "git", "pkg-config", "libssl-dev", "libcurl4-openssl-dev", "libbrotli-dev", "libpq-dev", "zlib1g-dev"], runtime = ["libbrotli1"] } },
+]
+
+[[components]]
+name = "swoole"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/swoole/swoole-src.git", ref = "v${SWOOLE_VERSION}", strategy = "none", after = [{ raw = "/usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config --enable-openssl --enable-swoole-curl --enable-http2 --enable-brotli --enable-swoole-pgsql && make -j4 && make install" }, { raw = "printf 'extension=swoole.so\\nswoole.use_shortname=Off\\n' > /usr/local/etc/php/conf.d/20-swoole.ini" }], verify = [{ file = "/usr/local/etc/php/conf.d/20-swoole.ini" }] } },
+]
+
+# Keep `apt` intact for child images.
+[[components]]
+name = "cleanup"
+needs = ["swoole"]
+ops = [
+  { packages = { remove = ["build-essential", "autoconf", "git", "pkg-config", "libssl-dev", "libcurl4-openssl-dev", "libbrotli-dev", "libpq-dev", "zlib1g-dev"] } },
+  { raw = "find /usr/local -name '*.a' -delete 2>/dev/null || true" },
+  { raw = "find /usr/local -name '*.la' -delete 2>/dev/null || true" },
+]

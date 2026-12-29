@@ -1,0 +1,27 @@
+# Smoke test — php-nginx on unprivileged port 8081 with PHP-FPM, PECL
+# extensions, OPcache, security baseline, gzip compression, and exporter.
+services:
+  php-nginx:
+    image: php-nginx:test
+    environment:
+      NGINX_PORT: "8081"
+      PHP_MEMORY_LIMIT: "256M"
+      PHP_EXTENSIONS: "redis,memcached,imagick"
+      PHP_OPCACHE_ENABLE: "true"
+      NGINX_STATUS: "true"
+      NGINX_EXPORTER: "true"
+      IS_SECURITY_BASELINE: "true"
+      IS_COMPRESSION: "true"
+      HEALTHCHECK_PATH: "/index.php"
+    volumes:
+      - ../fixtures/index.php:/var/www/html/index.php:ro,z
+      - php-data:/opt/containers/data
+      - php-config:/opt/containers/config
+      - php-logs:/opt/containers/logs
+      - php-run:/opt/containers/run
+
+volumes:
+  php-data:
+  php-config:
+  php-logs:
+  php-run:

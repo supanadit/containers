@@ -1,0 +1,17 @@
+[project]
+name = "php-caddy"
+description = "Caddy HTTP server binary layered on php-fpm"
+no_cache = true
+
+[vars]
+CADDY_VERSION = "2.11.9"
+ARCH = "amd64"
+
+# ============ 1. CADDY ============
+
+[[components]]
+name = "caddy"
+ops = [
+  { binary_install = { url = "https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}/caddy_${CADDY_VERSION}_linux_${ARCH}.tar.gz", copy = [{ from = "caddy", to = "/usr/local/bin/caddy", mode = "0755" }] } },
+  { verify = [{ file = "/usr/local/bin/caddy" }] },
+]

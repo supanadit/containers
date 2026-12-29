@@ -1,0 +1,75 @@
+name: PR Test - PHP Caddy
+
+permissions:
+  contents: read
+  packages: write
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docker/php/caddy/**'
+
+concurrency:
+  group: pr-test-php-caddy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check if docs-only PR
+        id: skip-check
+        run: |
+          if [[ "${{ github.event.pull_request.title }}" =~ ^docs(\(.+\))?: ]]; then
+            echo "PR title starts with 'docs:', skipping tests"
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "run-tests=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Set up Docker Buildx
+        if: steps.skip-check.outputs.skip != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR (registry build cache)
+        if: steps.skip-check.outputs.skip != 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build PHP Caddy image (registry cache)
+        if: steps.skip-check.outputs.skip != 'true'
+        uses: docker/build-push-action@v5
+        with:
+          context: docker/php/caddy
+          load: true
+          tags: php-caddy:test
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-php-caddy
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-php-caddy,mode=max,ignore-error=true
+
+      - name: Run test suites
+        if: steps.skip-check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          suites=(docker/php/caddy/tests/scripts/run-*.sh)
+          if [ ${#suites[@]} -eq 0 ]; then
+            echo "::error::no tests/scripts/run-*.sh under docker/php/caddy/tests"
+            exit 1
+          fi
+          for suite in "${suites[@]}"; do
+            echo "::group::$(basename "$suite")"
+            if ! bash "$suite"; then
+              echo "::endgroup::"
+              echo "::error::php-caddy: $(basename "$suite") failed"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done

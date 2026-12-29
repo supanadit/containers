@@ -1,0 +1,112 @@
+[project]
+name = "php-apache"
+description = "PHP with Apache HTTP Server (mod_php) built from source, with Composer and PIE"
+no_cache = true
+
+# Values come from Dockerfile ARG (passed via --var) or environment.
+[vars]
+PHP_VERSION = "8.3.38"
+APACHE_VERSION = "2.4.66"
+APACHE_SHA256 = "442184763b60936471b88a91275f79d2407733b7aac27e345f270e8bc31c3d49"
+APR_VERSION = "1.7.6"
+APR_SHA256 = "6a10e7f7430510600af25fabf466e1df61aaae910bf1dc5d10c44a4433ccc81d"
+APR_UTIL_VERSION = "1.6.5"
+APR_UTIL_SHA256 = "f43a1c8c79eef497a022ec6c99dddbdf57e42001da6ccbfae259631ed5aa2805"
+APACHE_EXPORTER_VERSION = "1.0.10"
+COMPOSER_VERSION = "2.11.4"
+PIE_VERSION = "1.5.3"
+PHPREDIS_REF = ""
+PHP_MEMCACHED_REF = ""
+PHP_IMAGICK_REF = ""
+PHP_APCU_REF = ""
+PHP_IGBINARY_REF = ""
+ARCH = "amd64"
+
+# ============ 1. SYSTEM LAYER ============
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["wget", "unzip", "git", "build-essential", "perl", "pkg-config", "autoconf", "flex", "bison", "libexpat1-dev", "libpcre3-dev", "libssl-dev", "libxml2-dev", "libsqlite3-dev", "libcurl4-openssl-dev", "libonig-dev", "zlib1g-dev", "libzip-dev", "libicu-dev", "libgd-dev", "libjpeg-dev", "libpng-dev", "libfreetype6-dev", "libwebp-dev", "libbz2-dev", "libpq-dev", "libgmp-dev", "libbrotli-dev", "libmemcached-dev", "libmagickwand-dev"], runtime = ["libexpat1", "libpcre3", "libssl3", "libxml2", "libsqlite3-0", "libonig5", "zlib1g", "curl", "ca-certificates", "libzip4", "libicu72", "libgd3", "libjpeg62-turbo", "libpng16-16", "libfreetype6", "libwebp7", "libbz2-1.0", "libpq5", "libgmp10", "libbrotli1", "libcurl4", "libmemcached11", "libmagickcore-6.q16-6", "libmagickwand-6.q16-6", "imagemagick", "procps", "tzdata"] } },
+  { user = { name = "www-data", system = true, create_home = false } },
+  { mkdir = [{ path = "/var/www/html", mode = "0755", owner = "www-data" }, { path = "/opt/container", mode = "0755" }, { path = "/usr/local/etc/php/conf.d", mode = "0755", owner = "www-data" }] },
+]
+
+# ============ 2. APR / APR-UTIL ============
+
+[[components]]
+name = "apr"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "archive", url = "https://archive.apache.org/dist/apr/apr-${APR_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/apr", jobs = 4, checksum_type = "sha256", checksum = "${APR_SHA256}", verify = [{ file = "/usr/local/apr/lib/libapr-1.so" }] } },
+]
+
+[[components]]
+name = "apr-util"
+needs = ["apr"]
+ops = [
+  { source_install = { type = "archive", url = "https://archive.apache.org/dist/apr/apr-util-${APR_UTIL_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/apr", jobs = 4, checksum_type = "sha256", checksum = "${APR_UTIL_SHA256}", flags = ["--with-apr=${step:apr.prefix}"], verify = [{ file = "/usr/local/apr/bin/apu-1-config" }] } },
+]
+
+# ============ 3. APACHE HTTP SERVER ============
+
+[[components]]
+name = "apache"
+needs = ["apr-util"]
+ops = [
+  { source_install = { type = "archive", url = "https://archive.apache.org/dist/httpd/httpd-${APACHE_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/apache2", jobs = 4, checksum_type = "sha256", checksum = "${APACHE_SHA256}", flags = ["--with-apr=${step:apr.prefix}", "--with-apr-util=${step:apr.prefix}/bin/apu-1-config", "--enable-so", "--enable-ssl", "--enable-rewrite", "--enable-brotli", "--enable-mpms-shared=all", "--enable-mods-shared=most"], verify = [{ file = "/usr/local/apache2/bin/httpd" }, { file = "/usr/local/apache2/modules/mod_brotli.so" }] } },
+]
+
+# ============ 4. APACHE EXPORTER ============
+
+[[components]]
+name = "apache-exporter"
+needs = ["system-deps"]
+ops = [
+  { binary_install = { url = "https://github.com/Lusitaniae/apache_exporter/releases/download/v${APACHE_EXPORTER_VERSION}/apache_exporter-${APACHE_EXPORTER_VERSION}.linux-${ARCH}.tar.gz", copy = [{ from = "apache_exporter-${APACHE_EXPORTER_VERSION}.linux-${ARCH}/apache_exporter", to = "/usr/local/bin/apache_exporter", mode = "0755" }] } },
+  { verify = [{ file = "/usr/local/bin/apache_exporter" }] },
+]
+
+# ============ 5. PHP + OPTIONAL SHARED PECL EXTENSIONS ============
+
+[[components]]
+name = "php"
+needs = ["apache"]
+ops = [
+  { source_install = { type = "archive", url = "https://www.php.net/distributions/php-${PHP_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local", jobs = 4, flags = ["--with-apxs2=/usr/local/apache2/bin/apxs", "--with-config-file-path=/usr/local/lib", "--with-config-file-scan-dir=/usr/local/etc/php/conf.d", "--enable-mbstring", "--enable-gd", "--with-jpeg", "--with-freetype", "--with-webp", "--enable-intl", "--enable-exif", "--with-curl", "--with-openssl", "--with-pdo-mysql", "--with-mysqli", "--with-pdo-pgsql", "--with-pgsql", "--with-zlib", "--with-bz2", "--with-zip", "--with-gmp", "--enable-bcmath", "--enable-calendar", "--enable-ftp", "--enable-soap", "--enable-pcntl", "--enable-sockets"], after = [{ raw = "cp php.ini-production /usr/local/lib/php.ini" }, { raw = "sed -i 's|;date.timezone =|date.timezone = UTC|' /usr/local/lib/php.ini" }, { raw = "ln -sfn \"$(/usr/local/bin/php-config --extension-dir)\" /usr/local/lib/php/extension-dir" }, { raw = "if [ -n '${PHPREDIS_REF}' ]; then git clone --depth 1 --branch '${PHPREDIS_REF}' https://github.com/phpredis/phpredis.git /tmp/phpredis; else git clone --depth 1 https://github.com/phpredis/phpredis.git /tmp/phpredis; fi && cd /tmp/phpredis && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/phpredis" }, { raw = "if [ -n '${PHP_MEMCACHED_REF}' ]; then git clone --depth 1 --branch '${PHP_MEMCACHED_REF}' https://github.com/php-memcached-dev/php-memcached.git /tmp/php-memcached; else git clone --depth 1 https://github.com/php-memcached-dev/php-memcached.git /tmp/php-memcached; fi && cd /tmp/php-memcached && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/php-memcached" }, { raw = "if [ -n '${PHP_IMAGICK_REF}' ]; then git clone --depth 1 --branch '${PHP_IMAGICK_REF}' https://github.com/Imagick/imagick.git /tmp/imagick; else git clone --depth 1 https://github.com/Imagick/imagick.git /tmp/imagick; fi && cd /tmp/imagick && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/imagick" }, { raw = "if [ -n '${PHP_APCU_REF}' ]; then git clone --depth 1 --branch '${PHP_APCU_REF}' https://github.com/krakjoe/apcu.git /tmp/apcu; else git clone --depth 1 https://github.com/krakjoe/apcu.git /tmp/apcu; fi && cd /tmp/apcu && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/apcu" }, { raw = "if [ -n '${PHP_IGBINARY_REF}' ]; then git clone --depth 1 --branch '${PHP_IGBINARY_REF}' https://github.com/igbinary/igbinary.git /tmp/igbinary; else git clone --depth 1 https://github.com/igbinary/igbinary.git /tmp/igbinary; fi && cd /tmp/igbinary && /usr/local/bin/phpize && ./configure --with-php-config=/usr/local/bin/php-config && make -j4 && make install && rm -rf /tmp/igbinary" }], verify = [{ file = "/usr/local/bin/php" }, { file = "/usr/local/lib/php.ini" }, { file = "/usr/local/apache2/modules/libphp.so" }] } },
+]
+
+# ============ 6. COMPOSER & PIE ============
+
+[[components]]
+name = "composer"
+needs = ["php"]
+ops = [
+  { raw = "curl -fsSL https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar -o /usr/local/bin/composer && chmod 0755 /usr/local/bin/composer" },
+  { verify = [{ file = "/usr/local/bin/composer" }] },
+]
+
+[[components]]
+name = "pie"
+needs = ["php"]
+ops = [
+  { raw = "curl -fsSL https://github.com/php/pie/releases/download/${PIE_VERSION}/pie.phar -o /usr/local/bin/pie && chmod 0755 /usr/local/bin/pie" },
+  { verify = [{ file = "/usr/local/bin/pie" }] },
+]
+
+# ============ 7. IMAGE CLEANUP ============
+
+# Strip build-only packages, static libs, docs and non-English locales.
+# NOTE: `apt` and `apt-utils` are intentionally kept for child images.
+[[components]]
+name = "cleanup"
+needs = ["php", "apache-exporter", "composer", "pie"]
+ops = [
+  { packages = { remove = ["wget", "unzip", "git", "build-essential", "perl", "pkg-config", "autoconf", "flex", "bison", "libexpat1-dev", "libpcre3-dev", "libssl-dev", "libxml2-dev", "libsqlite3-dev", "libcurl4-openssl-dev", "libonig-dev", "zlib1g-dev", "libzip-dev", "libicu-dev", "libgd-dev", "libjpeg-dev", "libpng-dev", "libfreetype6-dev", "libwebp-dev", "libbz2-dev", "libpq-dev", "libgmp-dev", "libbrotli-dev", "libmemcached-dev", "libmagickwand-dev", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
+  { raw = "find /usr/local -name '*.a' -delete 2>/dev/null || true" },
+  { raw = "find /usr/local -name '*.la' -delete 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name man -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name info -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true" },
+]

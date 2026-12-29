@@ -1,0 +1,29 @@
+# Smoke test — standalone php-apache running on unprivileged port 8081 with
+# runtime-enabled PECL extensions, OPcache, security baseline, brotli/gzip
+# compression, and apache_exporter.
+services:
+  php-apache:
+    image: php-apache:test
+    environment:
+      APACHE_PORT: "8081"
+      PHP_MEMORY_LIMIT: "256M"
+      PHP_EXTENSIONS: "redis,memcached,imagick"
+      PHP_OPCACHE_ENABLE: "true"
+      APACHE_STATUS: "true"
+      APACHE_EXPORTER: "true"
+      IS_SECURITY_BASELINE: "true"
+      IS_COMPRESSION: "true"
+      APACHE_BROTLI: "true"
+      HEALTHCHECK_PATH: "/index.php"
+    volumes:
+      - ../fixtures/index.php:/var/www/html/index.php:ro,z
+      - php-data:/opt/containers/data
+      - php-config:/opt/containers/config
+      - php-logs:/opt/containers/logs
+      - php-run:/opt/containers/run
+
+volumes:
+  php-data:
+  php-config:
+  php-logs:
+  php-run:
