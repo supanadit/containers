@@ -5,7 +5,7 @@
 ARG PHP_APACHE_IMAGE=ghcr.io/supanadit/containers/php-apache:8.3.38-r0.0.2
 FROM ${PHP_APACHE_IMAGE} AS base
 
-ARG WORDPRESS_VERSION="6.9.5"
+ARG WORDPRESS_VERSION="7.2"
 
 # Build metadata
 ARG BUILD_DATE
@@ -41,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 # ---------------------------------------------------------------------------
 FROM toolchain AS setup
 
-ARG WORDPRESS_VERSION="6.9.5"
+ARG WORDPRESS_VERSION="7.2"
 ARG TARGETARCH=amd64
 
 COPY forge.toml /opt/forge.toml

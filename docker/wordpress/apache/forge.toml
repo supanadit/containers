@@ -4,7 +4,7 @@ description = "WordPress layered on the shared php-apache base image"
 no_cache = true
 
 [vars]
-WORDPRESS_VERSION = "6.9.5"
+WORDPRESS_VERSION = "7.2"
 ARCH = "amd64"
 
 # ============ 1. APP DEPENDENCIES ============
