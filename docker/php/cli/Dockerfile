@@ -5,7 +5,7 @@
 # Inherits PHP, core + prebuilt PECL extensions (including pcntl & sockets),
 # Composer, PIE, apt, ezx, and /opt/container/lib/php-fpm/ from php-fpm.
 # syntax=docker/dockerfile:1.6
-ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.1
+ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.2
 FROM ${PHP_FPM_IMAGE} AS runtime
 
 ARG BUILD_DATE

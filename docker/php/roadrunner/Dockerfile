@@ -6,7 +6,7 @@
 # Composer, PIE, apt, ezx, and /opt/container/lib/php-fpm/, then installs the
 # official RoadRunner binary via forge.
 # syntax=docker/dockerfile:1.6
-ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.1
+ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.2
 FROM ${PHP_FPM_IMAGE} AS base
 
 ARG ROADRUNNER_VERSION="3.5.0"

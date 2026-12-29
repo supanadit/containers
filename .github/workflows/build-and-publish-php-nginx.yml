@@ -37,10 +37,10 @@ jobs:
         run: |
           # Supported PHP branches layered on published php-fpm images with NGINX stable.
           MATRIX='[
-            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.1", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"},
-            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.1", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"},
-            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.1", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"},
-            {"version": "8.6.1", "php_fpm_tag": "8.6.1-r0.0.1", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"}
+            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.2", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"},
+            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.2", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"},
+            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.2", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"},
+            {"version": "8.6.1", "php_fpm_tag": "8.6.1-r0.0.2", "nginx_version": "1.30.9", "nginx_exporter_version": "1.5.5"}
           ]'
           MATRIX_COMPACT=$(printf '%s' "$MATRIX" | tr -d '\n' | sed 's/  */ /g')
           CONTEXT="docker/php/nginx"

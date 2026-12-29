@@ -6,7 +6,7 @@
 # /opt/container/lib/php-fpm/, then compiles the Swoole C/C++ extension against
 # the installed PHP headers without recompiling PHP itself.
 # syntax=docker/dockerfile:1.6
-ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.1
+ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.2
 FROM ${PHP_FPM_IMAGE} AS base
 
 ARG SWOOLE_VERSION="6.3.3"

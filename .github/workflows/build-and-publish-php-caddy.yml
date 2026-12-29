@@ -37,10 +37,10 @@ jobs:
         run: |
           # Supported PHP branches layered on published php-fpm images with Caddy 2.x.
           MATRIX='[
-            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.1", "caddy_version": "2.11.9"},
-            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.1", "caddy_version": "2.11.9"},
-            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.1", "caddy_version": "2.11.9"},
-            {"version": "8.6.1", "php_fpm_tag": "8.6.1-r0.0.1", "caddy_version": "2.11.9"}
+            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.2", "caddy_version": "2.11.9"},
+            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.2", "caddy_version": "2.11.9"},
+            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.2", "caddy_version": "2.11.9"},
+            {"version": "8.6.1", "php_fpm_tag": "8.6.1-r0.0.2", "caddy_version": "2.11.9"}
           ]'
           MATRIX_COMPACT=$(printf '%s' "$MATRIX" | tr -d '\n' | sed 's/  */ /g')
           CONTEXT="docker/php/caddy"

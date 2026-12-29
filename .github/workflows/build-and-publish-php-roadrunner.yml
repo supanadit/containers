@@ -36,10 +36,10 @@ jobs:
         id: versions
         run: |
           MATRIX='[
-            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.1", "roadrunner_version": "3.5.0"},
-            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.1", "roadrunner_version": "3.5.0"},
-            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.1", "roadrunner_version": "3.5.0"},
-            {"version": "8.6.1", "php_fpm_tag": "8.6.1-r0.0.1", "roadrunner_version": "3.5.0"}
+            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.2", "roadrunner_version": "3.5.0"},
+            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.2", "roadrunner_version": "3.5.0"},
+            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.2", "roadrunner_version": "3.5.0"},
+            {"version": "8.6.1", "php_fpm_tag": "8.6.1-r0.0.2", "roadrunner_version": "3.5.0"}
           ]'
           MATRIX_COMPACT=$(printf '%s' "$MATRIX" | tr -d '\n' | sed 's/  */ /g')
           echo "matrix=$MATRIX_COMPACT" >> $GITHUB_OUTPUT

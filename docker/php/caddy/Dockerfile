@@ -6,7 +6,7 @@
 # /opt/container/lib/php-fpm/ modules from php-fpm, then installs the official
 # static Caddy binary via forge without recompiling PHP.
 # syntax=docker/dockerfile:1.6
-ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.1
+ARG PHP_FPM_IMAGE=ghcr.io/supanadit/containers/php-fpm:8.3.38-r0.0.2
 FROM ${PHP_FPM_IMAGE} AS base
 
 ARG CADDY_VERSION="2.11.9"

@@ -37,9 +37,9 @@ jobs:
         run: |
           # Swoole 6.3.x officially supports PHP 8.3–8.5 (add 8.6 once upstream supports it).
           MATRIX='[
-            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.1", "swoole_version": "6.3.3"},
-            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.1", "swoole_version": "6.3.3"},
-            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.1", "swoole_version": "6.3.3"}
+            {"version": "8.3.38", "php_fpm_tag": "8.3.38-r0.0.2", "swoole_version": "6.3.3"},
+            {"version": "8.4.29", "php_fpm_tag": "8.4.29-r0.0.2", "swoole_version": "6.3.3"},
+            {"version": "8.5.14", "php_fpm_tag": "8.5.14-r0.0.2", "swoole_version": "6.3.3"}
           ]'
           MATRIX_COMPACT=$(printf '%s' "$MATRIX" | tr -d '\n' | sed 's/  */ /g')
           echo "matrix=$MATRIX_COMPACT" >> $GITHUB_OUTPUT
