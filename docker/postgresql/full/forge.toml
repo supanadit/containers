@@ -1,0 +1,87 @@
+[project]
+name = "postgresql-full"
+description = "PostgreSQL server C extensions layered on postgresql-ha"
+no_cache = true
+
+[vars]
+POSTGRESQL_VERSION = "19.0"
+PGAUDIT_VERSION = "19.0"
+CITUS_VERSION = "15.0.0"
+PG_STAT_MONITOR_VERSION = "2.4.1"
+DECODERBUFS_VERSION = "v3.4.1.Final"
+HYPO_PG_VERSION = "1.4.6"
+PGREPACK_VERSION = "1.5.3"
+PG_CRON_VERSION = "1.6.8"
+
+# ============ 1. BUILD DEPS ============
+
+[[components]]
+name = "ext-deps"
+ops = [
+  { packages = { build = ["build-essential", "git", "pkg-config", "libssl-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libpq-dev", "libreadline-dev", "libxml2-dev", "protobuf-c-compiler", "libprotobuf-c-dev"] } },
+]
+
+# ============ 2. SERVER C EXTENSIONS ============
+
+[[components]]
+name = "pgaudit"
+needs = ["ext-deps"]
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/pgaudit/pgaudit/archive/${PGAUDIT_VERSION}.tar.gz", strategy = "make", flags = ["PG_CONFIG=/usr/local/pgsql/bin/pg_config", "USE_PGXS=1"], env = { PG_CONFIG = "/usr/local/pgsql/bin/pg_config" } } },
+  { verify = [{ file = "/usr/local/pgsql/share/extension/pgaudit.control" }] },
+]
+
+[[components]]
+name = "citus"
+needs = ["ext-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/citusdata/citus.git", ref = "v${CITUS_VERSION}", strategy = "configure", jobs = 8, env = { PG_CONFIG = "/usr/local/pgsql/bin/pg_config" } } },
+  { verify = [{ file = "/usr/local/pgsql/share/extension/citus.control" }, { file = "/usr/local/pgsql/lib/citus.so" }] },
+]
+
+[[components]]
+name = "pgstatmonitor"
+needs = ["ext-deps"]
+ops = [
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping pg_stat_monitor on PostgreSQL 19+'; else git clone --depth 1 --branch ${PG_STAT_MONITOR_VERSION} https://github.com/percona/pg_stat_monitor.git /tmp/pg_stat_monitor && make -C /tmp/pg_stat_monitor USE_PGXS=1 PG_CONFIG=/usr/local/pgsql/bin/pg_config && make -C /tmp/pg_stat_monitor USE_PGXS=1 PG_CONFIG=/usr/local/pgsql/bin/pg_config install && rm -rf /tmp/pg_stat_monitor; fi" },
+]
+
+[[components]]
+name = "decoderbufs"
+needs = ["ext-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/debezium/postgres-decoderbufs.git", ref = "${DECODERBUFS_VERSION}", strategy = "make", before = [{ generate = { tool = "protoc-c", input = "proto/pg_logicaldec.proto", out = "src/proto" } }] } },
+]
+
+[[components]]
+name = "hypopg"
+needs = ["ext-deps"]
+ops = [
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping hypopg on PostgreSQL 19+'; else git clone --depth 1 --branch ${HYPO_PG_VERSION} https://github.com/HypoPG/hypopg.git /tmp/hypopg && make -C /tmp/hypopg PG_CONFIG=/usr/local/pgsql/bin/pg_config && make -C /tmp/hypopg PG_CONFIG=/usr/local/pgsql/bin/pg_config install && rm -rf /tmp/hypopg; fi" },
+]
+
+[[components]]
+name = "pg-repack"
+needs = ["ext-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/reorg/pg_repack.git", ref = "ver_${PGREPACK_VERSION}", strategy = "make", flags = ["PG_CONFIG=/usr/local/pgsql/bin/pg_config", "USE_PGXS=1"], env = { PG_CONFIG = "/usr/local/pgsql/bin/pg_config" } } },
+  { verify = [{ file = "/usr/local/pgsql/share/extension/pg_repack.control" }] },
+]
+
+[[components]]
+name = "pg-cron"
+needs = ["ext-deps"]
+ops = [
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping pg_cron on PostgreSQL 19+'; else git clone --depth 1 --branch v${PG_CRON_VERSION} https://github.com/citusdata/pg_cron.git /tmp/pg_cron && make -C /tmp/pg_cron PG_CONFIG=/usr/local/pgsql/bin/pg_config USE_PGXS=1 && make -C /tmp/pg_cron PG_CONFIG=/usr/local/pgsql/bin/pg_config USE_PGXS=1 install && test -f /usr/local/pgsql/share/extension/pg_cron.control && test -f /usr/local/pgsql/lib/pg_cron.so && rm -rf /tmp/pg_cron; fi" },
+]
+
+# ============ 3. CLEANUP ============
+
+[[components]]
+name = "cleanup"
+needs = ["pgaudit", "citus", "pgstatmonitor", "decoderbufs", "hypopg", "pg-repack", "pg-cron"]
+ops = [
+  { raw = "strip --strip-unneeded /usr/local/pgsql/lib/*.so /usr/local/pgsql/bin/* 2>/dev/null || true" },
+  { raw = "find /usr/local -name '*.a' -delete 2>/dev/null || true" },
+  { raw = "find /usr/local -name '*.la' -delete 2>/dev/null || true" },
+]

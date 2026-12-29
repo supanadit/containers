@@ -1,0 +1,18 @@
+[project]
+name = "pgbadger"
+description = "Standalone pgBadger PostgreSQL log analyzer"
+no_cache = true
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["wget"], runtime = ["ca-certificates", "perl", "libtext-csv-xs-perl", "libjson-xs-perl", "libwww-perl", "libdigest-md5-file-perl"] } },
+]
+
+[[components]]
+name = "pgbadger"
+needs = ["system-deps"]
+ops = [
+  { raw = "mkdir -p /tmp/build && wget -q -O - https://github.com/darold/pgbadger/archive/master.tar.gz | tar zx -C /tmp/build && cp /tmp/build/pgbadger-master/pgbadger /usr/bin/pgbadger && chmod 0755 /usr/bin/pgbadger && rm -rf /tmp/build" },
+  { verify = [{ file = "/usr/bin/pgbadger" }] },
+]

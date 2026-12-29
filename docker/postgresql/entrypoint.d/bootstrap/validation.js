@@ -239,9 +239,17 @@ function validateDependencies() {
 	};
 
 	const required = ["pg_ctl", "initdb", "psql"];
-	if (env.bool("PATRONI_ENABLE")) required.push("patroni");
+	if (env.bool("PATRONI_ENABLE")) {
+		if (!commandExists("patroni")) {
+			fail("PATRONI_ENABLE=true requires patroni — use ghcr.io/supanadit/containers/postgresql-ha or postgresql-full");
+		}
+	}
 	if (env.bool("PGBACKREST_ENABLE")) required.push("pgbackrest");
-	if (env.bool("PGBOUNCER_ENABLE")) required.push("pgbouncer");
+	if (env.bool("PGBOUNCER_ENABLE")) {
+		if (!commandExists("pgbouncer")) {
+			fail("PGBOUNCER_ENABLE=true requires standalone ghcr.io/supanadit/containers/pgbouncer");
+		}
+	}
 
 	for (const cmd of required) {
 		if (!env.has(cmd.toUpperCase().replace(/[^A-Z0-9]/g, "_") + "_PATH") && !commandExists(cmd)) {
