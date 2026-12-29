@@ -30,7 +30,7 @@ ops = [
 name = "patroni"
 needs = ["cpython"]
 ops = [
-  { source_install = { type = "git", url = "https://github.com/patroni/patroni.git", ref = "${PATRONI_VERSION}", strategy = "none", env = { LD_LIBRARY_PATH = "/usr/local/pgsql/lib", PKG_CONFIG_PATH = "/usr/local/pgsql/lib/pkgconfig", PATH = "/usr/local/pgsql/bin:/usr/local/bin:/usr/bin:/bin", LDFLAGS = "-L/usr/local/pgsql/lib", CPPFLAGS = "-I/usr/local/pgsql/include" }, after = [{ raw = "pip install 'psycopg[c]' cdiff" }, { raw = "pip install -r requirements.txt" }, { raw = "pip install .[etcd]" }, { raw = "echo '/usr/local/pgsql/lib' > /etc/ld.so.conf.d/postgresql.conf && ldconfig" }] } },
+  { source_install = { type = "git", url = "https://github.com/patroni/patroni.git", ref = "${PATRONI_VERSION}", strategy = "none", env = { LD_LIBRARY_PATH = "/usr/local/pgsql/lib", PKG_CONFIG_PATH = "/usr/local/pgsql/lib/pkgconfig", PATH = "/usr/local/pgsql/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", LDFLAGS = "-L/usr/local/pgsql/lib", CPPFLAGS = "-I/usr/local/pgsql/include" }, after = [{ raw = "pip install 'psycopg[c]' cdiff" }, { raw = "pip install -r requirements.txt" }, { raw = "pip install .[etcd]" }, { raw = "echo '/usr/local/pgsql/lib' > /etc/ld.so.conf.d/postgresql.conf && /sbin/ldconfig" }] } },
 ]
 
 # ============ 4. CLEANUP ============
