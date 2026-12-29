@@ -1,0 +1,27 @@
+[project]
+name = "dexter"
+description = "Standalone Dexter automatic indexing tool for PostgreSQL"
+no_cache = true
+
+[vars]
+DEXTER_VERSION = "v0.6.3"
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["build-essential", "git", "ruby-dev", "libpq-dev"], runtime = ["ca-certificates", "ruby", "libpq5"] } },
+]
+
+[[components]]
+name = "dexter"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/ankane/dexter.git", ref = "${DEXTER_VERSION}", strategy = "none", after = [{ raw = "gem build pgdexter.gemspec && gem install pgdexter-*.gem --no-document" }] } },
+]
+
+[[components]]
+name = "cleanup"
+needs = ["dexter"]
+ops = [
+  { raw = "rm -rf /usr/local/lib/ruby/gems/*/cache /usr/local/lib/ruby/gems/*/doc 2>/dev/null || true" },
+]

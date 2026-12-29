@@ -1,0 +1,45 @@
+[project]
+name = "postgresql-ha"
+description = "CPython + Patroni layered on lean postgresql core"
+no_cache = true
+
+[vars]
+PYTHON_VERSION = "v3.13.9"
+PATRONI_VERSION = "v5.0.0"
+
+# ============ 1. BUILD DEPS ============
+
+[[components]]
+name = "ha-deps"
+ops = [
+  { packages = { build = ["build-essential", "git", "pkg-config", "libssl-dev", "zlib1g-dev", "libffi-dev", "libpq-dev", "libyaml-dev"], runtime = ["libffi8", "libyaml-0-2"] } },
+]
+
+# ============ 2. PYTHON ============
+
+[[components]]
+name = "cpython"
+needs = ["ha-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/python/cpython.git", ref = "${PYTHON_VERSION}", strategy = "configure", flags = ["--enable-optimizations"], jobs = 4, install_target = "altinstall", after = [{ raw = "PYTHON_MAJOR_MINOR=$(echo ${PYTHON_VERSION} | sed 's/^v//' | cut -d'.' -f1,2) && ln -sf /usr/local/bin/python${PYTHON_MAJOR_MINOR} /usr/local/bin/python3 && curl -sS https://bootstrap.pypa.io/get-pip.py | python3 && pip3 install --no-cache-dir --upgrade pip setuptools wheel" }] } },
+]
+
+# ============ 3. PATRONI ============
+
+[[components]]
+name = "patroni"
+needs = ["cpython"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/patroni/patroni.git", ref = "${PATRONI_VERSION}", strategy = "none", env = { LD_LIBRARY_PATH = "/usr/local/pgsql/lib", PKG_CONFIG_PATH = "/usr/local/pgsql/lib/pkgconfig", PATH = "/usr/local/pgsql/bin:/usr/local/bin:/usr/bin:/bin", LDFLAGS = "-L/usr/local/pgsql/lib", CPPFLAGS = "-I/usr/local/pgsql/include" }, after = [{ raw = "pip install 'psycopg[c]' cdiff" }, { raw = "pip install -r requirements.txt" }, { raw = "pip install .[etcd]" }, { raw = "echo '/usr/local/pgsql/lib' > /etc/ld.so.conf.d/postgresql.conf && ldconfig" }] } },
+]
+
+# ============ 4. CLEANUP ============
+
+# Keep `apt` and PG headers so `postgresql-full` can compile C extensions on top.
+[[components]]
+name = "cleanup"
+needs = ["patroni"]
+ops = [
+  { raw = "find /usr/local -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "rm -rf /usr/local/lib/python*/test /usr/local/lib/python*/unittest 2>/dev/null || true" },
+]

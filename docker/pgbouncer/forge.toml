@@ -1,0 +1,30 @@
+[project]
+name = "pgbouncer"
+description = "Standalone PgBouncer connection pooler built from source"
+no_cache = true
+
+[vars]
+PGBOUNCER_VERSION = "1.26.2"
+PGBOUNCER_TAG = "pgbouncer_1_26_2"
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["build-essential", "pkg-config", "libssl-dev", "libevent-dev", "libc-ares-dev", "pandoc"], runtime = ["curl", "ca-certificates", "libssl3", "libevent-2.1-7", "libc-ares2", "procps"] } },
+  { user = { name = "pgbouncer", system = true, create_home = false } },
+]
+
+[[components]]
+name = "pgbouncer"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/pgbouncer/pgbouncer/releases/download/${PGBOUNCER_TAG}/pgbouncer-${PGBOUNCER_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/pgbouncer", flags = ["--with-cares=/usr/lib"], verify = [{ file = "/usr/local/pgbouncer/bin/pgbouncer" }] } },
+]
+
+[[components]]
+name = "cleanup"
+needs = ["pgbouncer"]
+ops = [
+  { packages = { remove = ["nano", "vim-tiny", "less", "info", "install-info", "apt", "apt-utils"] } },
+  { raw = "strip --strip-unneeded /usr/local/pgbouncer/bin/* 2>/dev/null || true" },
+]

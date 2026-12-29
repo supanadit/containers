@@ -1,0 +1,22 @@
+[project]
+name = "pgmetrics"
+description = "Standalone pgmetrics CLI/sidecar"
+no_cache = true
+
+[vars]
+PGMETRICS_VERSION = "1.20.0"
+ARCH = "amd64"
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { runtime = ["ca-certificates"] } },
+]
+
+[[components]]
+name = "pgmetrics"
+needs = ["system-deps"]
+ops = [
+  { binary_install = { url = "https://github.com/rapidloop/pgmetrics/releases/download/v${PGMETRICS_VERSION}/pgmetrics_${PGMETRICS_VERSION}_linux_${ARCH}.tar.gz", copy = [{ from = "pgmetrics_${PGMETRICS_VERSION}_linux_${ARCH}/pgmetrics", to = "/usr/local/bin/pgmetrics", mode = "0755" }] } },
+  { verify = [{ file = "/usr/local/bin/pgmetrics" }] },
+]

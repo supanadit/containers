@@ -58,3 +58,7 @@ Dockerfile*
 *~
 .*.swp
 .*.swo
+
+# Layered child variants live in subdirectories with their own build contexts.
+ha/
+full/
