@@ -1,5 +1,5 @@
 #!/bin/bash
-# tests/scripts/run-smoke.sh — php-frankenphp smoke test: FrankenPHP serves ZTS
+# tests/scripts/run-smoke.sh — frankenphp smoke test: FrankenPHP serves ZTS
 # PHP on :8081, all core + PECL extensions + Composer + PIE work, Prometheus
 # metrics respond on :2019/metrics, apt remains available, composite health is
 # green, frankenphp runs as www-data, and ezx is PID 1.
@@ -7,7 +7,7 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 COMPOSE_FILE="$DIR/../compose/smoke.yaml"
-SERVICE="php-frankenphp"
+SERVICE="frankenphp"
 
 if [ -n "${CONTAINER_ENGINE:-}" ]; then
   ENGINE="$CONTAINER_ENGINE"
@@ -99,7 +99,7 @@ checkMetrics() {
   grep -q '^caddy_config_last_reload_successful 1' <<<"$out"
 }
 
-echo "=== php-frankenphp Smoke Test (engine=$ENGINE) ==="
+echo "=== frankenphp Smoke Test (engine=$ENGINE) ==="
 if [ "$COMPOSE_IS_DOCKER" -eq 1 ]; then
   dc up -d --wait --wait-timeout 600
 else

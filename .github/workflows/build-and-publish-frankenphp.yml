@@ -1,4 +1,4 @@
-name: Build and Publish PHP FrankenPHP Container
+name: Build and Publish FrankenPHP Container
 permissions:
   contents: read
   packages: write
@@ -6,7 +6,7 @@ permissions:
 on:
   push:
     tags:
-      - 'php-frankenphp-*'
+      - 'frankenphp-*'
 
 jobs:
   setup:
@@ -22,17 +22,17 @@ jobs:
         run: |
           TAG=${{ github.ref_name }}
           IFS='-' read -ra parts <<< "$TAG"
-          if [ ${#parts[@]} -eq 3 ] && [ "${parts[0]}" = "php" ] && [ "${parts[1]}" = "frankenphp" ]; then
-            CONTAINER="php-frankenphp"
-            REVISION=${parts[2]}
+          if [ ${#parts[@]} -eq 2 ] && [ "${parts[0]}" = "frankenphp" ]; then
+            CONTAINER="frankenphp"
+            REVISION=${parts[1]}
           else
-            echo "Invalid tag format for PHP FrankenPHP. Expected: php-frankenphp-<revision> (e.g. php-frankenphp-r0.0.1)"
+            echo "Invalid tag format for FrankenPHP. Expected: frankenphp-<revision> (e.g. frankenphp-r0.0.1)"
             exit 1
           fi
           echo "container=$CONTAINER" >> $GITHUB_OUTPUT
           echo "revision=$REVISION" >> $GITHUB_OUTPUT
 
-      - name: Set matrix and context for PHP FrankenPHP
+      - name: Set matrix and context for FrankenPHP
         id: versions
         run: |
           MATRIX='[
@@ -75,5 +75,5 @@ jobs:
             FRANKENPHP_VERSION=${{ matrix.frankenphp_version }}
             GO_VERSION=${{ matrix.go_version }}
           tags: ghcr.io/${{ github.repository_owner }}/containers/${{ needs.setup.outputs.container }}:${{ matrix.version }}-${{ needs.setup.outputs.revision }}
-          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-php-frankenphp-${{ matrix.version }}
-          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-php-frankenphp-${{ matrix.version }},mode=max,ignore-error=true
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-frankenphp-${{ matrix.version }}
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-frankenphp-${{ matrix.version }},mode=max,ignore-error=true

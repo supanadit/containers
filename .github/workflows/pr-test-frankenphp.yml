@@ -11,7 +11,7 @@ on:
       - 'docker/php/frankenphp/**'
 
 concurrency:
-  group: pr-test-php-frankenphp-${{ github.ref }}
+  group: pr-test-frankenphp-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,9 +49,9 @@ jobs:
         with:
           context: docker/php/frankenphp
           load: true
-          tags: php-frankenphp:test
-          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-php-frankenphp
-          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-php-frankenphp,mode=max,ignore-error=true
+          tags: frankenphp:test
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-frankenphp
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-frankenphp,mode=max,ignore-error=true
 
       - name: Run test suites
         if: steps.skip-check.outputs.skip != 'true'
@@ -62,6 +62,6 @@ jobs:
           [ ${#suites[@]} -gt 0 ] || { echo "::error::no run-*.sh under docker/php/frankenphp/tests"; exit 1; }
           for suite in "${suites[@]}"; do
             echo "::group::$(basename "$suite")"
-            bash "$suite" || { echo "::endgroup::"; echo "::error::php-frankenphp: $(basename "$suite") failed"; exit 1; }
+            bash "$suite" || { echo "::endgroup::"; echo "::error::frankenphp: $(basename "$suite") failed"; exit 1; }
             echo "::endgroup::"
           done

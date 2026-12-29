@@ -1,4 +1,4 @@
-// phpini.js — shared PHP runtime configuration for php-frankenphp (ZTS PHP).
+// phpini.js — shared PHP runtime configuration for frankenphp (ZTS PHP).
 const { editor, fs, log } = require("ezx");
 const { chmodBestEffort, chownBestEffort } = require("./fs");
 

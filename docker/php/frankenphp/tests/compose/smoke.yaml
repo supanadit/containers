@@ -1,8 +1,8 @@
-# Smoke test — php-frankenphp (ZTS PHP + embedded Caddy) on :8081 with PECL
+# Smoke test — frankenphp (ZTS PHP + embedded Caddy) on :8081 with PECL
 # extensions, OPcache, Brotli/zstd/gzip compression, security baseline, and metrics.
 services:
-  php-frankenphp:
-    image: php-frankenphp:test
+  frankenphp:
+    image: frankenphp:test
     environment:
       FRANKENPHP_PORT: "8081"
       PHP_MEMORY_LIMIT: "256M"

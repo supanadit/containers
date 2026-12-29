@@ -1,4 +1,4 @@
-// env.js — standalone php-frankenphp environment configuration.
+// env.js — standalone frankenphp environment configuration.
 const { env } = require("ezx");
 
 const DATA_DIR = env.get("PHP_DATA_DIR", "/opt/containers/data");

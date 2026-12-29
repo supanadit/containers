@@ -1,5 +1,5 @@
 [project]
-name = "php-frankenphp"
+name = "frankenphp"
 description = "ZTS PHP with FrankenPHP built from source, plus Brotli 1.2, Composer, and PIE"
 no_cache = true
 

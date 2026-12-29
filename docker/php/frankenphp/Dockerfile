@@ -96,7 +96,7 @@ RUN apt-get update \
 ENV EZX_HEALTH_ADDR="127.0.0.1:8080"
 
 # ---------------------------------------------------------------------------
-# Runtime layer — fetch ezx, install shared php-frankenphp modules, and copy
+# Runtime layer — fetch ezx, install shared frankenphp modules, and copy
 # the standalone bootstrap entrypoint.
 # ---------------------------------------------------------------------------
 FROM setup AS runtime
@@ -114,7 +114,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && rm -f ezx.sha256 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY lib/ /opt/container/lib/php-frankenphp/
+COPY lib/ /opt/container/lib/frankenphp/
 COPY entrypoint.d/ /opt/container/entrypoint.d/
 
 RUN mkdir -p /opt/containers/data/frankenphp /opt/containers/config/frankenphp/conf.d \

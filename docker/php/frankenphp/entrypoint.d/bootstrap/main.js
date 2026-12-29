@@ -1,9 +1,9 @@
-// main.js — ezx bootstrap entrypoint for php-frankenphp.
+// main.js — ezx bootstrap entrypoint for frankenphp.
 const { api, chain, fs, log, probe } = require("ezx");
 const env = require("./env");
-const { ensureOwned } = require("../../lib/php-frankenphp/fs");
-const { provisionPhpIni } = require("../../lib/php-frankenphp/phpini");
-const { provisionFrankenPhp } = require("../../lib/php-frankenphp/frankenphp");
+const { ensureOwned } = require("../../lib/frankenphp/fs");
+const { provisionPhpIni } = require("../../lib/frankenphp/phpini");
+const { provisionFrankenPhp } = require("../../lib/frankenphp/frankenphp");
 
 const OWNER = env.WEB_USER + ":" + env.WEB_GROUP;
 

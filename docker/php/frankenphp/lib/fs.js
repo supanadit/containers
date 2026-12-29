@@ -1,4 +1,4 @@
-// fs.js — best-effort filesystem helpers for php-frankenphp and child images.
+// fs.js — best-effort filesystem helpers for frankenphp and child images.
 const { fs, log } = require("ezx");
 
 function chmodBestEffort(path, mode) {
