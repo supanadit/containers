@@ -33,7 +33,7 @@ ops = [
 name = "pgbackrest"
 needs = ["system-deps", "postgresql"]
 ops = [
-  { packages = { build = ["libssh2-1-dev", "libcurl4-openssl-dev", "libyaml-dev"], runtime = ["libssh2-1", "libcurl4", "libyaml-0-2"] } },
+  { packages = { build = ["libssh2-1-dev", "libcurl4-openssl-dev", "libyaml-dev", "libpq-dev"], runtime = ["libssh2-1", "libcurl4", "libyaml-0-2"] } },
   { source_install = { type = "archive", url = "https://github.com/pgbackrest/pgbackrest/archive/release/${PGBACKREST_VERSION}.tar.gz", strategy = "meson", prefix = "/usr/local", after = [{ copy = [{ from = "build/src/pgbackrest", to = "/usr/bin/pgbackrest", mode = "0755" }] }, { touch = ["/etc/pgbackrest.conf"] }, { chmod = [{ path = "/etc/pgbackrest.conf", mode = "640" }] }, { chown = [{ path = "/etc/pgbackrest.conf", owner = "postgres" }] }, { mkdir = [{ path = "/var/log/pgbackrest", mode = "770", owner = "postgres" }] }, { chown = [{ path = "/var/log/pgbackrest", owner = "postgres" }] }] } },
 ]
 
