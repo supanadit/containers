@@ -1,0 +1,41 @@
+# Smoke test — daloRADIUS (Apache + PHP 8.3) backed by upstream MariaDB.
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: radius
+      MARIADB_USER: radius
+      MARIADB_PASSWORD: radius-password
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    volumes:
+      - db-data:/var/lib/mysql
+
+  daloradius:
+    image: daloradius:test
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: "db"
+      MYSQL_PORT: "3306"
+      MYSQL_USER: "radius"
+      MYSQL_PASSWORD: "radius-password"
+      MYSQL_DATABASE: "radius"
+      FREERADIUS_VERSION: "3"
+    volumes:
+      - daloradius-data:/opt/containers/data
+      - daloradius-config:/opt/containers/config
+      - daloradius-logs:/opt/containers/logs
+      - daloradius-run:/opt/containers/run
+
+volumes:
+  db-data:
+  daloradius-data:
+  daloradius-config:
+  daloradius-logs:
+  daloradius-run:
