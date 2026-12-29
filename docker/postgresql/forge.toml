@@ -118,12 +118,12 @@ ops = [
   { verify = [{ file = "/usr/local/pgsql/share/extension/citus.control" }, { file = "/usr/local/pgsql/lib/citus.so" }] },
 ]
 
-# 06-install-pgstatmonitor.sh
+# 06-install-pgstatmonitor.sh (skipped on PG 19+ until upstream supports LWLock/AddinShmemInitLock changes)
 [[components]]
 name = "pgstatmonitor"
 needs = ["postgresql"]
 ops = [
-  { source_install = { type = "git", url = "https://github.com/percona/pg_stat_monitor.git", ref = "${PG_STAT_MONITOR_VERSION}", strategy = "make", flags = ["USE_PGXS=1"] } },
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping pg_stat_monitor on PostgreSQL 19+'; else git clone --depth 1 --branch ${PG_STAT_MONITOR_VERSION} https://github.com/percona/pg_stat_monitor.git /tmp/pg_stat_monitor && make -C /tmp/pg_stat_monitor USE_PGXS=1 PG_CONFIG=/usr/local/pgsql/bin/pg_config && make -C /tmp/pg_stat_monitor USE_PGXS=1 PG_CONFIG=/usr/local/pgsql/bin/pg_config install && rm -rf /tmp/pg_stat_monitor; fi" },
 ]
 
 # 07-install-decoderbufs.sh. The protoc generation is a pre hook that runs in
@@ -141,12 +141,12 @@ ops = [
   } },
 ]
 
-# 11-install-hypopg.sh
+# 11-install-hypopg.sh (skipped on PG 19+ until upstream migrates off removed get_relation_info_hook)
 [[components]]
 name = "hypopg"
 needs = ["postgresql"]
 ops = [
-  { source_install = { type = "git", url = "https://github.com/HypoPG/hypopg.git", ref = "${HYPO_PG_VERSION}", strategy = "make" } },
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping hypopg on PostgreSQL 19+'; else git clone --depth 1 --branch ${HYPO_PG_VERSION} https://github.com/HypoPG/hypopg.git /tmp/hypopg && make -C /tmp/hypopg PG_CONFIG=/usr/local/pgsql/bin/pg_config && make -C /tmp/hypopg PG_CONFIG=/usr/local/pgsql/bin/pg_config install && rm -rf /tmp/hypopg; fi" },
 ]
 
 # 14-install-pg-repack.sh
@@ -158,13 +158,12 @@ ops = [
   { verify = [{ file = "/usr/local/pgsql/share/extension/pg_repack.control" }] },
 ]
 
-# 15-install-pg-cron.sh
+# 15-install-pg-cron.sh (skipped on PG 19+ until upstream fixes c.h header incompatibility)
 [[components]]
 name = "pg-cron"
 needs = ["postgresql"]
 ops = [
-  { source_install = { type = "git", url = "https://github.com/citusdata/pg_cron.git", ref = "v${PG_CRON_VERSION}", strategy = "make", flags = ["PG_CONFIG=/usr/local/pgsql/bin/pg_config", "USE_PGXS=1"], env = { PG_CONFIG = "/usr/local/pgsql/bin/pg_config" } } },
-  { verify = [{ file = "/usr/local/pgsql/share/extension/pg_cron.control" }, { file = "/usr/local/pgsql/lib/pg_cron.so" }] },
+  { raw = "PG_MAJOR=$(echo ${POSTGRESQL_VERSION} | cut -d. -f1); if [ \"$PG_MAJOR\" -ge 19 ]; then echo 'Skipping pg_cron on PostgreSQL 19+'; else git clone --depth 1 --branch v${PG_CRON_VERSION} https://github.com/citusdata/pg_cron.git /tmp/pg_cron && make -C /tmp/pg_cron PG_CONFIG=/usr/local/pgsql/bin/pg_config USE_PGXS=1 && make -C /tmp/pg_cron PG_CONFIG=/usr/local/pgsql/bin/pg_config USE_PGXS=1 install && test -f /usr/local/pgsql/share/extension/pg_cron.control && test -f /usr/local/pgsql/lib/pg_cron.so && rm -rf /tmp/pg_cron; fi" },
 ]
 
 # ============ 6. HA / TOOLING ============
