@@ -1,0 +1,46 @@
+# SQL test — FreeRADIUS backed by upstream MariaDB.
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: radius
+      MARIADB_USER: radius
+      MARIADB_PASSWORD: radius-password
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    volumes:
+      - db-data:/var/lib/mysql
+
+  freeradius:
+    image: freeradius:test
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RADIUS_AUTH_TYPE: "sql"
+      FREERADIUS_USER_NAME: "sqluser"
+      FREERADIUS_USER_PASSWORD: "sql-password"
+      RADIUS_DEFAULT_SECRET: "smoke-secret"
+      DB_ENABLE: "true"
+      DB_TYPE: "mysql"
+      DB_HOST: "db"
+      DB_PORT: "3306"
+      DB_NAME: "radius"
+      DB_USER: "radius"
+      DB_PASS: "radius-password"
+    volumes:
+      - freeradius-data:/opt/containers/data
+      - freeradius-config:/opt/containers/config
+      - freeradius-logs:/opt/containers/logs
+      - freeradius-run:/opt/containers/run
+
+volumes:
+  db-data:
+  freeradius-data:
+  freeradius-config:
+  freeradius-logs:
+  freeradius-run:

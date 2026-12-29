@@ -1,0 +1,48 @@
+[project]
+name = "freeradius"
+description = "FreeRADIUS server built from source with files, SQL, LDAP, and PAM support"
+no_cache = true
+
+# Values come from Dockerfile ARG (passed via --var) or environment.
+[vars]
+FREERADIUS_VERSION = "3.2.8"
+FREERADIUS_TAG = "release_3_2_8"
+ARCH = "amd64"
+
+# ============ 1. SYSTEM LAYER ============
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["build-essential", "autoconf", "libtool", "pkg-config", "git", "curl", "ca-certificates", "libssl-dev", "libtalloc-dev", "libpcap-dev", "libpcre3-dev", "libmariadb-dev", "libpq-dev", "libldap2-dev", "libsasl2-dev", "libreadline-dev", "libidn2-dev", "libcurl4-openssl-dev", "libjson-c-dev", "libkrb5-dev", "libwbclient-dev", "libpam0g-dev", "python3-dev"], runtime = ["curl", "ca-certificates", "libssl3", "libtalloc2", "libpcap0.8", "libpcre3", "libmariadb3", "libpq5", "libldap-2.5-0", "libsasl2-2", "libreadline8", "libidn2-0", "libcurl4", "libjson-c5", "libkrb5-3", "libwbclient0", "libpam0g", "python3", "mariadb-client", "postgresql-client", "procps", "tzdata"] } },
+  { user = { name = "freerad", system = true, create_home = false, home = "/usr/local/freeradius" } },
+  { mkdir = [{ path = "/opt/container", mode = "0755" }] },
+]
+
+# ============ 2. FREERADIUS ============
+
+# Build FreeRADIUS from the pinned upstream release tag without developer/debug
+# flags. Keep an immutable copy of the stock raddb tree in /opt/container so the
+# runtime entrypoint can seed an empty /opt/containers/config volume cleanly.
+[[components]]
+name = "freeradius"
+needs = ["system-deps"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/FreeRADIUS/freeradius-server.git", ref = "${FREERADIUS_TAG}", strategy = "configure", prefix = "/usr/local/freeradius", jobs = 4, flags = ["--with-openssl", "--with-pcre", "--with-experimental-modules"], after = [{ raw = "mkdir -p /usr/local/freeradius/var/log/radius/radacct /usr/local/freeradius/var/run/radiusd /usr/local/freeradius/etc/raddb/certs" }, { raw = "rm -rf /opt/container/raddb-defaults && cp -a /usr/local/freeradius/etc/raddb /opt/container/raddb-defaults" }, { raw = "ln -sf ../sites-available/default /opt/container/raddb-defaults/sites-enabled/default" }, { raw = "ln -sf ../sites-available/inner-tunnel /opt/container/raddb-defaults/sites-enabled/inner-tunnel" }, { chown = [{ path = "/usr/local/freeradius/var", owner = "freerad", group = "freerad", recursive = true }, { path = "/usr/local/freeradius/etc/raddb", owner = "freerad", group = "freerad", recursive = true }, { path = "/opt/container/raddb-defaults", owner = "freerad", group = "freerad", recursive = true }] }], verify = [{ file = "/usr/local/freeradius/sbin/radiusd" }, { file = "/usr/local/freeradius/bin/radtest" }, { file = "/usr/local/freeradius/bin/radclient" }, { file = "/opt/container/raddb-defaults/radiusd.conf" }] } },
+]
+
+# ============ 3. IMAGE CLEANUP ============
+
+[[components]]
+name = "cleanup"
+needs = ["freeradius"]
+ops = [
+  { packages = { remove = ["build-essential", "autoconf", "libtool", "pkg-config", "git", "libssl-dev", "libtalloc-dev", "libpcap-dev", "libpcre3-dev", "libmariadb-dev", "libpq-dev", "libldap2-dev", "libsasl2-dev", "libreadline-dev", "libidn2-dev", "libcurl4-openssl-dev", "libjson-c-dev", "libkrb5-dev", "libwbclient-dev", "libpam0g-dev", "python3-dev", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "apt", "apt-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra"] } },
+  { raw = "find /usr/local/freeradius/sbin /usr/local/freeradius/bin /usr/local/freeradius/lib -type f -exec strip --strip-unneeded {} + 2>/dev/null || true" },
+  { raw = "find /usr/local/freeradius -name '*.a' -delete 2>/dev/null || true" },
+  { raw = "find /usr/local/freeradius -name '*.la' -delete 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name man -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name info -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true" },
+]
