@@ -1,6 +1,6 @@
 # PostgreSQL HA — layers CPython + Patroni on top of lean `postgresql` core.
 # syntax=docker/dockerfile:1.6
-ARG POSTGRESQL_IMAGE=ghcr.io/supanadit/containers/postgresql:19.0-r0.3.0
+ARG POSTGRESQL_IMAGE=ghcr.io/supanadit/containers/postgresql:19.0-r0.3.1
 FROM ${POSTGRESQL_IMAGE} AS base
 
 ARG PYTHON_VERSION=v3.13.9

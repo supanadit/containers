@@ -1,6 +1,6 @@
 # PostgreSQL Full — layers server C extensions on top of `postgresql-ha`.
 # syntax=docker/dockerfile:1.6
-ARG POSTGRESQL_HA_IMAGE=ghcr.io/supanadit/containers/postgresql-ha:19.0-r0.1.0
+ARG POSTGRESQL_HA_IMAGE=ghcr.io/supanadit/containers/postgresql-ha:19.0-r0.1.1
 FROM ${POSTGRESQL_HA_IMAGE} AS base
 
 ARG POSTGRESQL_VERSION=19.0

@@ -39,14 +39,14 @@ ops = [
 
 # ============ 4. IMAGE CLEANUP ============
 
-# Keep `apt` and PG headers (/usr/local/pgsql/include) so child variants
-# (`postgresql-ha`, `postgresql-full`) can install Patroni and C extensions.
+# Keep `apt`, PG headers (/usr/local/pgsql/include), and PG static libs
+# (libpgcommon.a, libpgport.a) so child variants (`postgresql-ha`,
+# `postgresql-full`) can install Patroni and link PGXS tools like pg_repack.
 [[components]]
 name = "cleanup"
 needs = ["postgresql", "pgbackrest"]
 ops = [
   { packages = { remove = ["nano", "vim-tiny", "less", "info", "install-info", "gnupg", "gnupg-l10n", "gnupg-utils", "mailcap", "bsdmainutils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
   { raw = "strip --strip-unneeded /usr/local/pgsql/bin/* /usr/local/pgsql/lib/*.so /usr/local/bin/* 2>/dev/null || true" },
-  { raw = "find /usr/local -name '*.a' -delete 2>/dev/null || true" },
   { raw = "find /usr/local -name '*.la' -delete 2>/dev/null || true" },
 ]

@@ -35,7 +35,7 @@ jobs:
       - name: Set matrix and context for PostgreSQL Full
         id: versions
         run: |
-          MATRIX='[{"version": "15.20", "ha_tag": "15.20-r0.1.0", "citus_version": "13.6.0", "pgaudit_version": "1.7.1"},{"version": "16.16", "ha_tag": "16.16-r0.1.0", "citus_version": "14.4.1", "pgaudit_version": "16.1"},{"version": "17.12", "ha_tag": "17.12-r0.1.0", "citus_version": "14.4.1", "pgaudit_version": "17.1"},{"version": "18.7", "ha_tag": "18.7-r0.1.0", "citus_version": "14.4.1", "pgaudit_version": "18.0"},{"version": "19.0", "ha_tag": "19.0-r0.1.0", "citus_version": "15.0.0", "pgaudit_version": "19.0"}]'
+          MATRIX='[{"version": "15.20", "ha_tag": "15.20-r0.1.1", "citus_version": "13.6.0", "pgaudit_version": "1.7.1"},{"version": "16.16", "ha_tag": "16.16-r0.1.1", "citus_version": "14.4.1", "pgaudit_version": "16.1"},{"version": "17.12", "ha_tag": "17.12-r0.1.1", "citus_version": "14.4.1", "pgaudit_version": "17.1"},{"version": "18.7", "ha_tag": "18.7-r0.1.1", "citus_version": "14.4.1", "pgaudit_version": "18.0"},{"version": "19.0", "ha_tag": "19.0-r0.1.1", "citus_version": "15.0.0", "pgaudit_version": "19.0"}]'
           CONTEXT="docker/postgresql/full"
           echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
           echo "context=$CONTEXT" >> $GITHUB_OUTPUT
