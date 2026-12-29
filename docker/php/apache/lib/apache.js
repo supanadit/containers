@@ -166,6 +166,17 @@ function provisionHttpdBase(opts) {
     conf.ensure("IncludeOptional conf/sites-enabled/*.conf");
   }
 
+  // Always allow persistent drop-in configs and an optional httpd.conf.user override.
+  const userConfD = opts.userConfD || "/opt/containers/config/apache/conf.d";
+  const userConf = opts.userConf || "/opt/containers/config/apache/httpd.conf.user";
+  conf.ensure("IncludeOptional " + userConfD + "/*.conf");
+  if (fs.exists(userConf)) {
+    conf.ensure("IncludeOptional " + userConf);
+    log.info("Including user Apache overrides from " + userConf);
+  } else {
+    conf.remove("^\\s*IncludeOptional\\s+" + escapeRegExp(userConf) + "\\s*$");
+  }
+
   chownBestEffort(apacheConf, owner, false);
   chmodBestEffort(apacheConf, 0o644);
 }

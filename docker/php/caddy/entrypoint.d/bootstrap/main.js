@@ -56,6 +56,7 @@ function main() {
 
   provisionCaddy({
     confPath: env.CADDY_CONF,
+    customConfig: env.CADDY_CUSTOM_CONFIG,
     confD: env.CADDY_CONF_D,
     logDir: env.CADDY_LOG_DIR,
     port: env.CADDY_PORT,

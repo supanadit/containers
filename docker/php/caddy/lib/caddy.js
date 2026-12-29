@@ -110,6 +110,12 @@ function renderCaddyfile(opts) {
 function provisionCaddy(opts) {
   const confPath = opts.confPath || "/opt/containers/config/caddy/Caddyfile";
   const owner = opts.owner || "www-data:www-data";
+
+  if (opts.customConfig && fs.exists(confPath)) {
+    log.info("Using user-supplied Caddyfile at " + confPath);
+    return confPath;
+  }
+
   const content = renderCaddyfile(opts);
 
   fs.write(confPath, content, { mode: 0o644 });

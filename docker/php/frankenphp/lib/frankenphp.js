@@ -118,6 +118,12 @@ function renderFrankenPhpCaddyfile(opts) {
 function provisionFrankenPhp(opts) {
   const confPath = opts.confPath || "/opt/containers/config/frankenphp/Caddyfile";
   const owner = opts.owner || "www-data:www-data";
+
+  if (opts.customConfig && fs.exists(confPath)) {
+    log.info("Using user-supplied FrankenPHP Caddyfile at " + confPath);
+    return confPath;
+  }
+
   fs.write(confPath, renderFrankenPhpCaddyfile(opts), { mode: 0o644 });
   chownBestEffort(confPath, owner, false);
   chmodBestEffort(confPath, 0o644);

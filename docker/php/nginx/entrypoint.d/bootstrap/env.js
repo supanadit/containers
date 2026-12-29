@@ -16,6 +16,8 @@ const WEB_USER = env.get("NGINX_USER", "www-data");
 const WEB_GROUP = env.get("NGINX_GROUP", "www-data");
 const NGINX_BIN = env.get("NGINX_BIN", "/usr/local/nginx/sbin/nginx");
 const NGINX_CONF = env.get("NGINX_CONF", NGINX_CONF_DIR + "/nginx.conf");
+const NGINX_CUSTOM_CONFIG = env.bool("NGINX_CUSTOM_CONFIG", false);
+const NGINX_WRITE_DEFAULT_SITE = env.bool("NGINX_WRITE_DEFAULT_SITE", true);
 const NGINX_PORT = env.get("NGINX_PORT", "80");
 const NGINX_DOCUMENT_ROOT = env.get("NGINX_DOCUMENT_ROOT", "/var/www/html");
 const NGINX_SERVER_NAME = env.get("NGINX_SERVER_NAME", "_");
@@ -98,6 +100,8 @@ module.exports = {
   WEB_GROUP,
   NGINX_BIN,
   NGINX_CONF,
+  NGINX_CUSTOM_CONFIG,
+  NGINX_WRITE_DEFAULT_SITE,
   NGINX_PORT,
   NGINX_DOCUMENT_ROOT,
   NGINX_SERVER_NAME,

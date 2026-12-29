@@ -13,6 +13,7 @@ const PHP_USER = env.get("PHP_USER", "www-data");
 const PHP_GROUP = env.get("PHP_GROUP", "www-data");
 const PHP_FPM_BIN = env.get("PHP_FPM_BIN", "/usr/local/sbin/php-fpm");
 const PHP_FPM_CONF = env.get("PHP_FPM_CONF", CONFIG_DIR + "/php-fpm.conf");
+const PHP_FPM_CUSTOM_CONFIG = env.bool("PHP_FPM_CUSTOM_CONFIG", false);
 const PHP_INI = env.get("PHP_INI", "/usr/local/lib/php.ini");
 const PHP_CONF_D = env.get("PHP_CONF_D", "/usr/local/etc/php/conf.d");
 const PHP_EXTENSION_DIR = env.get("PHP_EXTENSION_DIR", "/usr/local/lib/php/extension-dir");
@@ -61,6 +62,7 @@ module.exports = {
   PHP_GROUP,
   PHP_FPM_BIN,
   PHP_FPM_CONF,
+  PHP_FPM_CUSTOM_CONFIG,
   PHP_INI,
   PHP_CONF_D,
   PHP_EXTENSION_DIR,

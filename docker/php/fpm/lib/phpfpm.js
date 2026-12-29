@@ -80,8 +80,19 @@ function renderPhpFpmConf(opts) {
 
 function provisionPhpFpm(opts) {
   const confPath = opts.confPath || "/opt/containers/config/php-fpm.conf";
+  const userConf = opts.userConf || confPath + ".user";
   const owner = opts.owner || "www-data:www-data";
-  const content = renderPhpFpmConf(opts);
+
+  if (opts.customConfig && fs.exists(confPath)) {
+    log.info("Using user-supplied PHP-FPM config at " + confPath);
+    return confPath;
+  }
+
+  let content = renderPhpFpmConf(opts);
+  if (fs.exists(userConf)) {
+    content += "include = " + userConf + "\n";
+    log.info("Including user PHP-FPM overrides from " + userConf);
+  }
 
   fs.write(confPath, content, { mode: 0o644 });
   chownBestEffort(confPath, owner, false);

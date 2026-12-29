@@ -190,6 +190,11 @@ function provisionNginx(opts) {
   const defaultSitePath = confD + "/default.conf";
   const owner = opts.owner || "www-data:www-data";
 
+  if (opts.customConfig && fs.exists(confPath)) {
+    log.info("Using user-supplied NGINX config at " + confPath);
+    return confPath;
+  }
+
   fs.write(confPath, renderNginxConf(opts), { mode: 0o644 });
   chownBestEffort(confPath, owner, false);
   chmodBestEffort(confPath, 0o644);

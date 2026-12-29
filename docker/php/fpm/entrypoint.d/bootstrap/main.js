@@ -37,6 +37,7 @@ function main() {
 
   provisionPhpFpm({
     confPath: env.PHP_FPM_CONF,
+    customConfig: env.PHP_FPM_CUSTOM_CONFIG,
     runDir: env.RUN_DIR,
     logDir: env.PHP_FPM_LOG_DIR,
     listen: env.PHP_FPM_LISTEN,

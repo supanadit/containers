@@ -20,6 +20,8 @@ function setupDirectories() {
   for (const dir of [
     DATA_DIR,
     CONFIG_DIR,
+    CONFIG_DIR + "/apache/conf.d",
+    CONFIG_DIR + "/php/conf.d",
     LOG_DIR,
     RUN_DIR,
     APACHE_LOG_DIR,

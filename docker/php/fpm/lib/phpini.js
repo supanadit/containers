@@ -78,6 +78,59 @@ function provisionExtensions(opts) {
   log.info("Enabled PHP extensions: " + Array.from(seen).join(", "));
 }
 
+const DEFAULT_USER_INI = "/opt/containers/config/php/php.ini.user";
+const DEFAULT_USER_CONF_D = "/opt/containers/config/php/conf.d";
+
+// provisionUserIni — idempotently sync user PHP overrides from
+// /opt/containers/config/php/ into /usr/local/etc/php/conf.d/.
+// Precedence: managed php.ini < 90-extensions.ini < 98-user-*.ini < 99-user.ini.
+function provisionUserIni(opts) {
+  const confDir = opts.confDir || DEFAULT_CONF_D;
+  const userIni = opts.userIni || DEFAULT_USER_INI;
+  const userConfDir = opts.userConfDir || DEFAULT_USER_CONF_D;
+  const owner = opts.owner || "www-data:www-data";
+
+  fs.ensureDir(confDir, { mode: 0o755 });
+
+  // Remove previously synced user override files so deletions take effect cleanly.
+  if (fs.exists(confDir)) {
+    for (const entry of fs.readDir(confDir)) {
+      if (entry === "99-user.ini" || (entry.startsWith("98-user-") && entry.endsWith(".ini"))) {
+        try {
+          fs.remove(confDir + "/" + entry);
+        } catch (e) {}
+      }
+    }
+  }
+
+  let synced = [];
+  if (fs.exists(userConfDir)) {
+    const entries = fs
+      .readDir(userConfDir)
+      .filter((n) => n.endsWith(".ini"))
+      .sort();
+    for (const entry of entries) {
+      const dst = confDir + "/98-user-" + entry;
+      fs.write(dst, fs.read(userConfDir + "/" + entry), { mode: 0o644 });
+      chownBestEffort(dst, owner, false);
+      chmodBestEffort(dst, 0o644);
+      synced.push(entry);
+    }
+  }
+
+  if (fs.exists(userIni)) {
+    const dst = confDir + "/99-user.ini";
+    fs.write(dst, fs.read(userIni), { mode: 0o644 });
+    chownBestEffort(dst, owner, false);
+    chmodBestEffort(dst, 0o644);
+    synced.push("php.ini.user");
+  }
+
+  if (synced.length > 0) {
+    log.info("Applied user PHP overrides: " + synced.join(", "));
+  }
+}
+
 function provisionPhpIni(opts) {
   const phpIni = opts.phpIni || DEFAULT_PHP_INI;
   const extensionDir = opts.extensionDir || DEFAULT_EXTENSION_DIR;
@@ -146,14 +199,24 @@ function provisionPhpIni(opts) {
       owner,
     });
   }
+
+  provisionUserIni({
+    confDir: opts.confDir,
+    userIni: opts.userIni,
+    userConfDir: opts.userConfDir,
+    owner,
+  });
 }
 
 module.exports = {
   DEFAULT_PHP_INI,
   DEFAULT_CONF_D,
   DEFAULT_EXTENSION_DIR,
+  DEFAULT_USER_INI,
+  DEFAULT_USER_CONF_D,
   upsertSetting,
   hasSharedOpcache,
   provisionExtensions,
+  provisionUserIni,
   provisionPhpIni,
 };

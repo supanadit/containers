@@ -56,6 +56,8 @@ function main() {
 
   provisionNginx({
     confPath: env.NGINX_CONF,
+    customConfig: env.NGINX_CUSTOM_CONFIG,
+    writeDefaultSite: env.NGINX_WRITE_DEFAULT_SITE,
     confD: env.NGINX_CONF_D,
     runDir: env.RUN_DIR,
     logDir: env.NGINX_LOG_DIR,

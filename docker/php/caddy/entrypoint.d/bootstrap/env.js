@@ -17,6 +17,7 @@ const WEB_USER = env.get("CADDY_USER", "www-data");
 const WEB_GROUP = env.get("CADDY_GROUP", "www-data");
 const CADDY_BIN = env.get("CADDY_BIN", "/usr/local/bin/caddy");
 const CADDY_CONF = env.get("CADDY_CONF", CADDY_CONF_DIR + "/Caddyfile");
+const CADDY_CUSTOM_CONFIG = env.bool("CADDY_CUSTOM_CONFIG", false);
 const CADDY_PORT = env.get("CADDY_PORT", "80");
 const CADDY_SITE_ADDRESS = env.get("CADDY_SITE_ADDRESS", "");
 const CADDY_DOCUMENT_ROOT = env.get("CADDY_DOCUMENT_ROOT", "/var/www/html");
@@ -90,6 +91,7 @@ module.exports = {
   WEB_GROUP,
   CADDY_BIN,
   CADDY_CONF,
+  CADDY_CUSTOM_CONFIG,
   CADDY_PORT,
   CADDY_SITE_ADDRESS,
   CADDY_DOCUMENT_ROOT,

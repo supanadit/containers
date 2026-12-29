@@ -76,6 +76,7 @@ function main() {
 
   const confPath = provisionFrankenPhp({
     confPath: env.FRANKENPHP_CONF,
+    customConfig: env.FRANKENPHP_CUSTOM_CONFIG,
     confD: env.FRANKENPHP_CONF_D,
     logDir: env.FRANKENPHP_LOG_DIR,
     port: env.FRANKENPHP_PORT,
