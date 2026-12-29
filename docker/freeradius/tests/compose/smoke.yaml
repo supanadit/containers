@@ -1,0 +1,19 @@
+# Smoke test — standalone FreeRADIUS (files auth).
+services:
+  freeradius:
+    image: freeradius:test
+    environment:
+      FREERADIUS_USER_NAME: "admin"
+      FREERADIUS_USER_PASSWORD: "smoke-password"
+      RADIUS_DEFAULT_SECRET: "smoke-secret"
+    volumes:
+      - freeradius-data:/opt/containers/data
+      - freeradius-config:/opt/containers/config
+      - freeradius-logs:/opt/containers/logs
+      - freeradius-run:/opt/containers/run
+
+volumes:
+  freeradius-data:
+  freeradius-config:
+  freeradius-logs:
+  freeradius-run:
