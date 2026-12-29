@@ -1,83 +1,37 @@
 [project]
 name = "daloradius"
-description = "daloRADIUS with Apache HTTP Server and PHP 8.3 built from source"
+description = "daloRADIUS layered on the shared php-apache base image"
 no_cache = true
 
-# Values come from Dockerfile ARG (passed via --var) or environment.
 [vars]
 DALORADIUS_VERSION = "master"
-APACHE_VERSION = "2.4.66"
-PHP_VERSION = "8.3.23"
-APR_VERSION = "1.7.6"
-APR_UTIL_VERSION = "1.6.5"
 ARCH = "amd64"
 
-# ============ 1. SYSTEM LAYER ============
+# ============ 1. APP DEPENDENCIES ============
 
 [[components]]
 name = "system-deps"
 ops = [
-  { packages = { build = ["wget", "unzip", "git", "curl", "ca-certificates", "build-essential", "perl", "pkg-config", "autoconf", "flex", "bison", "libexpat1-dev", "libpcre3-dev", "libssl-dev", "libxml2-dev", "libsqlite3-dev", "libcurl4-openssl-dev", "libonig-dev", "zlib1g-dev", "libzip-dev", "libicu-dev", "libgd-dev", "libjpeg-dev", "libpng-dev", "libfreetype6-dev", "libwebp-dev", "libbz2-dev"], runtime = ["libexpat1", "libpcre3", "libssl3", "libxml2", "libsqlite3-0", "libonig5", "zlib1g", "curl", "ca-certificates", "libzip4", "libicu72", "libgd3", "libjpeg62-turbo", "libpng16-16", "libfreetype6", "libwebp7", "libbz2-1.0", "libcurl4", "mariadb-client", "freeradius-utils", "procps", "tzdata"] } },
-  { user = { name = "www-data", system = true, create_home = false } },
-  { mkdir = [{ path = "/var/www/daloradius", mode = "0755", owner = "www-data" }, { path = "/opt/container", mode = "0755" }] },
+  { packages = { build = ["git"], runtime = ["mariadb-client", "freeradius-utils"] } },
+  { mkdir = [{ path = "/var/www/daloradius", mode = "0755", owner = "www-data" }] },
 ]
 
-# ============ 2. APR / APR-UTIL ============
-
-[[components]]
-name = "apr"
-needs = ["system-deps"]
-ops = [
-  { source_install = { type = "archive", url = "https://archive.apache.org/dist/apr/apr-${APR_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/apr", jobs = 4, checksum_type = "sha256", checksum = "6a10e7f7430510600af25fabf466e1df61aaae910bf1dc5d10c44a4433ccc81d", verify = [{ file = "/usr/local/apr/lib/libapr-1.so" }] } },
-]
-
-[[components]]
-name = "apr-util"
-needs = ["apr"]
-ops = [
-  { source_install = { type = "archive", url = "https://archive.apache.org/dist/apr/apr-util-${APR_UTIL_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/apr", jobs = 4, checksum_type = "sha256", checksum = "f43a1c8c79eef497a022ec6c99dddbdf57e42001da6ccbfae259631ed5aa2805", flags = ["--with-apr=${step:apr.prefix}"], verify = [{ file = "/usr/local/apr/bin/apu-1-config" }] } },
-]
-
-# ============ 3. APACHE HTTP SERVER ============
-
-[[components]]
-name = "apache"
-needs = ["apr-util"]
-ops = [
-  { source_install = { type = "archive", url = "https://archive.apache.org/dist/httpd/httpd-${APACHE_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/apache2", jobs = 4, checksum_type = "sha256", checksum = "442184763b60936471b88a91275f79d2407733b7aac27e345f270e8bc31c3d49", flags = ["--with-apr=${step:apr.prefix}", "--with-apr-util=${step:apr.prefix}/bin/apu-1-config", "--enable-so", "--enable-ssl", "--enable-rewrite", "--enable-mpms-shared=all"], verify = [{ file = "/usr/local/apache2/bin/httpd" }] } },
-]
-
-# ============ 4. PHP ============
-
-[[components]]
-name = "php"
-needs = ["apache"]
-ops = [
-  { source_install = { type = "archive", url = "https://www.php.net/distributions/php-${PHP_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local", jobs = 4, flags = ["--with-apxs2=/usr/local/apache2/bin/apxs", "--with-mysqli", "--with-pdo-mysql", "--enable-mbstring", "--enable-gd", "--with-freetype", "--with-jpeg", "--with-webp", "--with-curl", "--with-openssl", "--with-zlib", "--with-bz2", "--with-zip", "--enable-intl", "--enable-bcmath", "--enable-calendar", "--enable-exif", "--enable-ftp", "--enable-soap"], after = [{ raw = "cp php.ini-production /usr/local/lib/php.ini" }, { raw = "sed -i 's|;date.timezone =|date.timezone = UTC|' /usr/local/lib/php.ini" }], verify = [{ file = "/usr/local/bin/php" }, { file = "/usr/local/lib/php.ini" }] } },
-]
-
-# ============ 5. DALORADIUS ============
+# ============ 2. DALORADIUS ============
 
 # Upstream lirantal/daloradius tracks active PHP 8.x fixes on `master` with
 # scarce release tags; DALORADIUS_VERSION accepts any branch, tag, or commit ref.
 [[components]]
 name = "daloradius"
-needs = ["php"]
+needs = ["system-deps"]
 ops = [
   { source_install = { type = "git", url = "https://github.com/lirantal/daloradius.git", ref = "${DALORADIUS_VERSION}", strategy = "none", after = [{ raw = "rm -rf /var/www/daloradius/* /var/www/daloradius/.[!.]* 2>/dev/null || true" }, { raw = "cp -a . /var/www/daloradius/ && rm -rf /var/www/daloradius/.git" }, { chown = [{ path = "/var/www/daloradius", owner = "www-data", group = "www-data", recursive = true }] }], verify = [{ file = "/var/www/daloradius/contrib/db/mariadb-daloradius.sql" }] } },
 ]
 
-# ============ 6. IMAGE CLEANUP ============
+# ============ 3. CLEANUP ============
 
 [[components]]
 name = "cleanup"
 needs = ["daloradius"]
 ops = [
-  { packages = { remove = ["wget", "unzip", "git", "build-essential", "perl", "pkg-config", "autoconf", "flex", "bison", "libexpat1-dev", "libpcre3-dev", "libssl-dev", "libxml2-dev", "libsqlite3-dev", "libcurl4-openssl-dev", "libonig-dev", "zlib1g-dev", "libzip-dev", "libicu-dev", "libgd-dev", "libjpeg-dev", "libpng-dev", "libfreetype6-dev", "libwebp-dev", "libbz2-dev", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "apt", "apt-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
-  { raw = "find /usr/local -name '*.a' -delete 2>/dev/null || true" },
-  { raw = "find /usr/local -name '*.la' -delete 2>/dev/null || true" },
-  { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
-  { raw = "find /usr/share -type d -name man -exec rm -rf {} + 2>/dev/null || true" },
-  { raw = "find /usr/share -type d -name info -exec rm -rf {} + 2>/dev/null || true" },
-  { raw = "find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true" },
+  { packages = { remove = ["git"] } },
 ]
