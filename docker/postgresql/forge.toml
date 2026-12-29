@@ -194,7 +194,7 @@ ops = [
 name = "pgbouncer"
 needs = ["system-deps", "postgresql"]
 ops = [
-  { packages = { build = ["libevent-dev", "libc-ares-dev"], runtime = ["libevent-2.1-7", "libc-ares2"] } },
+  { packages = { build = ["libevent-dev", "libc-ares-dev", "pandoc"], runtime = ["libevent-2.1-7", "libc-ares2"] } },
   { source_install = {
     type = "archive", url = "https://github.com/pgbouncer/pgbouncer/releases/download/${PGBOUNCER_TAG}/pgbouncer-${PGBOUNCER_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/pgbouncer", flags = ["--with-libevent=/usr/lib", "--with-cares=/usr/lib"],
     after = [
