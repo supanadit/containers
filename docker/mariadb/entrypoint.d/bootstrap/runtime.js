@@ -1,7 +1,6 @@
 // runtime.js — MariaDB runtime supervisor
-const { chain, scheduler } = require("ezx");
+const { chain } = require("ezx");
 const { mariadbFiles } = require("./config");
-const { runBackup } = require("./backup");
 const {
   MARIADB_LOG_DIR,
   MARIADB_SOCKET,
@@ -12,10 +11,6 @@ const {
   MARIADB_SSL_CERT_DIR,
   MARIADB_GALERA_ENABLE,
   MARIADB_GALERA_NEW_CLUSTER,
-  MARIADB_BACKUP_ENABLE,
-  MARIADB_BACKUP_SCHEDULE,
-  MARIADB_BACKUP_INCR_SCHEDULE,
-  MARIADB_BACKUP_TIMEZONE,
   MARIADB_READY_MAX_ATTEMPTS,
   MARIADB_READY_ATTEMPT_INTERVAL,
 } = require("./env");
@@ -46,27 +41,9 @@ function startDatabase() {
   chain.run({ nodes: buildNodes() });
 }
 
-// backupNode — scheduled physical backup driven by a cron callback in JS (ezx
-// scheduler.every), not a supervised process. One node per backup type, the
-// pgBackRest pattern: a FULL node that starts a chain and an INCR node that
-// extends the newest chain. Each tick self-gates on the mariadbd socket and on
-// a lockfile (see backup.js), so an overlap is skipped rather than corrupting a
-// chain. Gated on MARIADB_BACKUP_ENABLE; the incr node also needs a schedule.
-function backupNode(nodeName, cron, type) {
-  if (!MARIADB_BACKUP_ENABLE || !cron) return null;
-  return {
-    name: nodeName,
-    dependsOnEdges: [{ name: "mariadb", waitFor: "ready" }],
-    optional: true,
-    scheduler: scheduler.every(cron, () => runBackup(type), {
-      timezone: MARIADB_BACKUP_TIMEZONE,
-      initialDelay: 60e9,
-    }),
-  };
-}
-
-// buildNodes — flat DAG: every node is a sibling; dependents express "wait for
-// mariadb to be ready" via dependsOnEdges.
+// buildNodes — supervise MariaDB directly. Backups are intentionally NOT
+// orchestrated here: standard tools (mariabackup, mariadb-dump, mariadb-binlog)
+// stay in the image for operators or external tooling to invoke directly.
 function buildNodes() {
   const mariadbdArgs = [
     "--defaults-file=" + MARIADB_CONFIG_FILE,
@@ -117,12 +94,6 @@ function buildNodes() {
       },
     },
   ];
-  for (const n of [
-    backupNode("mariadb-backup-full", MARIADB_BACKUP_SCHEDULE, "full"),
-    backupNode("mariadb-backup-incr", MARIADB_BACKUP_INCR_SCHEDULE, "incr"),
-  ]) {
-    if (n) nodes.push(n);
-  }
   return nodes;
 }
 
@@ -146,5 +117,4 @@ module.exports = {
   startSleep,
   buildPingArgs,
   buildNodes,
-  backupNode,
 };

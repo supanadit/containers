@@ -1,17 +1,6 @@
 // validation.js — port of the bash utils/validation.sh for MariaDB. Validates
 // the container environment and required dependencies before any side effects.
-const { env, log, scheduler, fs } = require("ezx");
-
-// validateCronExpression — delegate to ezx's cron engine so validation always
-// matches what the scheduler actually runs.
-function validateCronExpression(expr) {
-	try {
-		scheduler.parse(expr);
-		return true;
-	} catch {
-		return false;
-	}
-}
+const { env, log, fs } = require("ezx");
 
 // validateMemoryValue — accepts MariaDB/MySQL size shorthand and long forms:
 // "512", "128M", "48M", "256MB", "1GB", "2T", "4KB", etc. (case-insensitive).
@@ -89,50 +78,6 @@ function validateEnvironment() {
 		fail(`Invalid MARIADB_GALERA_THREADS: ${threads} (must be a positive integer)`);
 	}
 
-	// Backup schedule/retention/method — only when the scheduler is enabled.
-	if (env.bool("MARIADB_BACKUP_ENABLE")) {
-		const schedule = env.get("MARIADB_BACKUP_SCHEDULE", "0 2 * * *");
-		if (!validateCronExpression(schedule)) {
-			fail(`Invalid MARIADB_BACKUP_SCHEDULE: ${schedule} (must be a valid 5-field cron expression)`);
-		}
-		// Incrementals extend a chain, so a full schedule must exist to start
-		// one; an incr-only configuration would never have a base.
-		const incrSchedule = env.get("MARIADB_BACKUP_INCR_SCHEDULE", "");
-		if (incrSchedule !== "") {
-			if (!validateCronExpression(incrSchedule)) {
-				fail(
-					`Invalid MARIADB_BACKUP_INCR_SCHEDULE: ${incrSchedule} (must be a valid 5-field cron expression)`,
-				);
-			}
-			if (schedule === "") {
-				fail(
-					"MARIADB_BACKUP_INCR_SCHEDULE is set but MARIADB_BACKUP_SCHEDULE is empty: incrementals need a full backup to start a chain",
-				);
-			}
-		}
-		const retention = env.get("MARIADB_BACKUP_RETENTION_DAYS", "7");
-		if (!/^[0-9]+$/.test(retention) || env.int("MARIADB_BACKUP_RETENTION_DAYS", 7) <= 0) {
-			fail(`Invalid MARIADB_BACKUP_RETENTION_DAYS: ${retention} (must be a positive integer)`);
-		}
-		const backupMethod = env.get("MARIADB_BACKUP_METHOD", "mariabackup");
-		// The managed scheduler drives the physical hot-backup tool only, like
-		// the PostgreSQL image drives pgBackRest. mariabackup is MariaDB's own
-		// fork of Percona XtraBackup; logical dumps are NOT managed by us (the
-		// mariadb-dump/mysqldump binaries stay in the image for users to run
-		// themselves or wire into their own sidecar).
-		if (["mysqldump", "mariadb-dump", "dump"].includes(backupMethod)) {
-			fail(
-				`MARIADB_BACKUP_METHOD=${backupMethod} is not managed by this container (it only schedules the physical hot-backup tool, mariabackup); the dump binaries remain in the image for you to run or extend yourself`,
-			);
-		} else if (backupMethod === "xtrabackup") {
-			fail(
-				"MARIADB_BACKUP_METHOD=xtrabackup is not supported: Percona XtraBackup does not support MariaDB servers; use mariabackup (MariaDB's fork of XtraBackup)",
-			);
-		} else if (backupMethod !== "mariabackup") {
-			fail(`Invalid MARIADB_BACKUP_METHOD: ${backupMethod} (must be mariabackup)`);
-		}
-	}
-
 	// Cross-variable warnings
 	if (env.bool("MARIADB_GALERA_ENABLE") && !env.get("MARIADB_GALERA_SEEDS")) {
 		warn("MARIADB_GALERA_ENABLE=true but MARIADB_GALERA_SEEDS is empty; node will start as a standalone Galera node");
@@ -167,26 +112,11 @@ function validateDependencies() {
 		}
 	}
 
-	// Backup: the managed scheduler only drives the physical hot-backup tool,
-	// so that binary must exist up front (fail at startup, not on the first
-	// cron tick). Dump tooling is deliberately not managed — it stays in the
-	// image for users to run themselves, exactly like pg_dump/pg_restore in
-	// the PostgreSQL image.
-	if (env.bool("MARIADB_BACKUP_ENABLE")) {
-		const method = env.get("MARIADB_BACKUP_METHOD", "mariabackup");
-		if (!fs.which(method)) {
-			fail(
-				`MARIADB_BACKUP_ENABLE=true and MARIADB_BACKUP_METHOD=${method} but that binary is not in this image (the scheduler does not fall back to a dump)`,
-			);
-		}
-	}
-
 	return !failed;
 }
 
 module.exports = {
 	validateEnvironment,
 	validateDependencies,
-	validateCronExpression,
 	validateMemoryValue,
 };

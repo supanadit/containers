@@ -1,7 +1,7 @@
 // api.js — operator-facing API routes + composite health checks for MariaDB.
 // All handlers live on the shared health server (EZX_HEALTH_ADDR) and run on
 // HTTP goroutines while the chain supervises.
-const { env, api, probe, process, scheduler } = require("ezx");
+const { env, api, probe, process } = require("ezx");
 const {
 	MARIADB_DATA_DIR,
 	MARIADB_ROOT_PASSWORD,
@@ -76,30 +76,9 @@ function handleHealth() {
 	return { healthy: main, checks };
 }
 
-// registerBackupRoutes — manual-trigger + status endpoints for scheduled
-// mariabackup chains (mirrors postgresql/api.js).
-function registerBackupRoutes() {
-	for (const type of ["full", "incr"]) {
-		const nodeName = "mariadb-backup-" + type;
-		api.post("/backup/" + type, () => {
-			const fired = scheduler.trigger(nodeName);
-			return {
-				ok: fired,
-				type: type,
-				inflight: scheduler.status(nodeName).inflight,
-			};
-		});
-	}
-	api.get("/backup/status", () => ({
-		full: scheduler.status("mariadb-backup-full"),
-		incr: scheduler.status("mariadb-backup-incr"),
-	}));
-}
-
 // registerOpsRoutes — bind operator routes on the shared health server.
 function registerOpsRoutes() {
 	api.get("/health/comprehensive", () => handleHealth());
-	registerBackupRoutes();
 }
 
 module.exports = {

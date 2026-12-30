@@ -73,29 +73,6 @@ const MAXSCALE_SERVICE_USER = env.get("MAXSCALE_SERVICE_USER", "");
 const MAXSCALE_SERVICE_PASSWORD = env.get("MAXSCALE_SERVICE_PASSWORD", "");
 
 // ---------------------------------------------------------------------------
-// Backup (backup.js). MARIADB_BACKUP_ENABLE gates the scheduled node in
-// runtime.js; the rest configure the method, retention and optional uploads.
-// ---------------------------------------------------------------------------
-const MARIADB_BACKUP_ENABLE = env.bool("MARIADB_BACKUP_ENABLE");
-const MARIADB_BACKUP_METHOD = env.get("MARIADB_BACKUP_METHOD", "mariabackup");
-// MARIADB_BACKUP_SCHEDULE drives the FULL backup (chain base);
-// MARIADB_BACKUP_INCR_SCHEDULE, when set, drives incremental backups that
-// extend the newest chain. Empty incr schedule = full-only (pre-chain
-// behaviour), so existing deployments are unaffected.
-const MARIADB_BACKUP_SCHEDULE = env.get("MARIADB_BACKUP_SCHEDULE", "0 2 * * *");
-const MARIADB_BACKUP_INCR_SCHEDULE = env.get("MARIADB_BACKUP_INCR_SCHEDULE", "");
-const MARIADB_BACKUP_TIMEZONE = env.get("MARIADB_BACKUP_TIMEZONE", "UTC");
-const MARIADB_BACKUP_RETENTION_DAYS = env.get("MARIADB_BACKUP_RETENTION_DAYS", "7");
-const MARIADB_BACKUP_S3_BUCKET = env.get("MARIADB_BACKUP_S3_BUCKET", "");
-const MARIADB_BACKUP_S3_REGION = env.get("MARIADB_BACKUP_S3_REGION", "us-east-1");
-const MARIADB_BACKUP_S3_ENDPOINT = env.get("MARIADB_BACKUP_S3_ENDPOINT", "");
-const MARIADB_BACKUP_SFTP_HOST = env.get("MARIADB_BACKUP_SFTP_HOST", "");
-const MARIADB_BACKUP_SFTP_PORT = env.get("MARIADB_BACKUP_SFTP_PORT", "22");
-const MARIADB_BACKUP_SFTP_USER = env.get("MARIADB_BACKUP_SFTP_USER", "backup");
-const MARIADB_BACKUP_SFTP_KEY = env.get("MARIADB_BACKUP_SFTP_KEY", "");
-const MARIADB_BACKUP_SFTP_DEST = env.get("MARIADB_BACKUP_SFTP_DEST", "/backups");
-
-// ---------------------------------------------------------------------------
 // Testing / debugging
 // ---------------------------------------------------------------------------
 const SLEEP_MODE = env.bool("SLEEP_MODE");
@@ -167,21 +144,6 @@ module.exports = {
   // maxscale
   MAXSCALE_SERVICE_USER,
   MAXSCALE_SERVICE_PASSWORD,
-  // backup
-  MARIADB_BACKUP_ENABLE,
-  MARIADB_BACKUP_METHOD,
-  MARIADB_BACKUP_SCHEDULE,
-  MARIADB_BACKUP_INCR_SCHEDULE,
-  MARIADB_BACKUP_TIMEZONE,
-  MARIADB_BACKUP_RETENTION_DAYS,
-  MARIADB_BACKUP_S3_BUCKET,
-  MARIADB_BACKUP_S3_REGION,
-  MARIADB_BACKUP_S3_ENDPOINT,
-  MARIADB_BACKUP_SFTP_HOST,
-  MARIADB_BACKUP_SFTP_PORT,
-  MARIADB_BACKUP_SFTP_USER,
-  MARIADB_BACKUP_SFTP_KEY,
-  MARIADB_BACKUP_SFTP_DEST,
   // misc
   SLEEP_MODE,
   // derived paths
