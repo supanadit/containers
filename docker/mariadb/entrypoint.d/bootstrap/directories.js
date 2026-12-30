@@ -20,8 +20,11 @@ function setupDirectories() {
 		fs.chmod(d, 0o755);
 	}
 
-	// Data dir must be writable by mysql for mariadb-install-db / mariadbd.
-	fs.chownRecursive(MARIADB_DATA_DIR, OWNER);
+	// All container directories must be writable by mysql when mounted as fresh
+	// volumes (e.g. backup, logs, run, config, data).
+	for (const d of [MARIADB_DATA_DIR, MARIADB_CONFIG_DIR, MARIADB_LOG_DIR, MARIADB_RUN_DIR, MARIADB_BACKUP_DIR]) {
+		fs.chownRecursive(d, OWNER);
+	}
 
 	if (MARIADB_SSL_ENABLE) {
 		fs.ensureDir(MARIADB_SSL_CERT_DIR, { mode: 0o700 });

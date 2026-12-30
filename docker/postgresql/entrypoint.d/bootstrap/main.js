@@ -29,11 +29,13 @@
 const { fs, editor, log } = require("ezx");
 const {
 	SLEEP_MODE,
+	SSHD_ENABLE,
 	RESTORE_SENTINEL,
 	PG_USER,
 	PG_GROUP,
 	PGBACKREST_ENABLE,
 	PGBACKREST_CONF,
+	REPL_ROLE,
 } = require("./env");
 const { initdb, performRestore } = require("./database");
 const { pgbackrestConfig } = require("./config");
@@ -89,8 +91,12 @@ function setupDirectories() {
 }
 
 // setupSshd — init/05-sshd: generate host keys, move them to /run/ssh, and
-// generate replica SSH keys (mirrors the bash init/05-sshd.sh).
+// generate replica SSH keys (mirrors the bash init/05-sshd.sh). Only runs when
+// SSHD_ENABLE=true or pgBackRest standby backup is configured.
 function setupSshd() {
+	const standby = String(require("ezx").env.get("PGBACKREST_BACKUP_STANDBY", "")).toLowerCase();
+	const needed = SSHD_ENABLE || (PGBACKREST_ENABLE && ["y", "yes", "1", "on", "true", "prefer"].includes(standby));
+	if (REPL_ROLE === "replica" || !needed) return;
 	const run = "/run/ssh";
 	fs.ensureDir(run, { mode: 0o755 });
 

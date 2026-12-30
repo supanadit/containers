@@ -10,6 +10,8 @@ const {
   MARIADB_ROOT_PASSWORD,
   MARIADB_SSL_ENABLE,
   MARIADB_SSL_CERT_DIR,
+  MARIADB_GALERA_ENABLE,
+  MARIADB_GALERA_NEW_CLUSTER,
   MARIADB_BACKUP_ENABLE,
   MARIADB_BACKUP_SCHEDULE,
   MARIADB_BACKUP_INCR_SCHEDULE,
@@ -66,17 +68,22 @@ function backupNode(nodeName, cron, type) {
 // buildNodes — flat DAG: every node is a sibling; dependents express "wait for
 // mariadb to be ready" via dependsOnEdges.
 function buildNodes() {
+  const mariadbdArgs = [
+    "--defaults-file=" + MARIADB_CONFIG_FILE,
+    "--socket=" + MARIADB_SOCKET,
+    "--pid-file=" + MARIADB_PID_FILE,
+    "--user=mysql",
+  ];
+  if (MARIADB_GALERA_ENABLE && MARIADB_GALERA_NEW_CLUSTER) {
+    mariadbdArgs.push("--wsrep-new-cluster");
+  }
+
   const nodes = [
     {
       name: "mariadb",
       process: {
         binaryPath: "mariadbd",
-        arguments: [
-          "--defaults-file=" + MARIADB_CONFIG_FILE,
-          "--socket=" + MARIADB_SOCKET,
-          "--pid-file=" + MARIADB_PID_FILE,
-          "--user=mysql",
-        ],
+        arguments: mariadbdArgs,
         user: "mysql",
         group: "mysql",
         log: {
@@ -102,6 +109,8 @@ function buildNodes() {
       // node is launched with --defaults-file, so an unprovisioned config file
       // aborts mariadbd with "Could not open required defaults file".
       files: mariadbFiles(),
+      forwardSignals: ["SIGTERM", "SIGINT", "SIGHUP"],
+      shutdown: { timeout: -1, forceKill: false },
       restart: {
         mode: "on-failure",
         maxRetries: 3,

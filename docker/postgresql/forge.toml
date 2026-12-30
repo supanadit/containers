@@ -22,9 +22,9 @@ ops = [
 name = "postgresql"
 needs = ["system-deps"]
 ops = [
-  { packages = { build = ["libreadline-dev", "libxml2-dev", "uuid-dev", "libossp-uuid-dev", "bison", "flex"], runtime = ["libreadline8", "libxml2", "libossp-uuid16"] } },
+  { packages = { build = ["libreadline-dev", "libxml2-dev", "uuid-dev", "libossp-uuid-dev", "libicu-dev", "bison", "flex"], runtime = ["libreadline8", "libxml2", "libossp-uuid16", "libicu72"] } },
   { user = { name = "postgres", create_home = true } },
-  { source_install = { type = "archive", url = "https://ftp.postgresql.org/pub/source/v${POSTGRESQL_VERSION}/postgresql-${POSTGRESQL_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/pgsql", flags = ["--with-openssl", "--with-libxml", "--with-uuid=ossp"], env = { PATH = "/usr/local/pgsql/bin:${PATH}" }, after = [{ raw = "make -C contrib && make -C contrib install" }, { mkdir = [{ path = "/usr/local/pgsql/data", mode = "700", owner = "postgres" }] }, { chown = [{ path = "/usr/local/pgsql", owner = "postgres", recursive = true }] }], verify = [{ file = "/usr/local/pgsql/share/extension/uuid-ossp.control" }] } },
+  { source_install = { type = "archive", url = "https://ftp.postgresql.org/pub/source/v${POSTGRESQL_VERSION}/postgresql-${POSTGRESQL_VERSION}.tar.gz", strategy = "configure", prefix = "/usr/local/pgsql", flags = ["--with-openssl", "--with-libxml", "--with-uuid=ossp", "--with-lz4", "--with-zstd", "--with-icu"], env = { PATH = "/usr/local/pgsql/bin:${PATH}" }, after = [{ raw = "make -C contrib && make -C contrib install" }, { mkdir = [{ path = "/usr/local/pgsql/data", mode = "700", owner = "postgres" }] }, { chown = [{ path = "/usr/local/pgsql", owner = "postgres", recursive = true }] }], verify = [{ file = "/usr/local/pgsql/share/extension/uuid-ossp.control" }] } },
 ]
 
 # ============ 3. PGBACKREST ============

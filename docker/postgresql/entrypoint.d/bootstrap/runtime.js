@@ -32,6 +32,7 @@ const {
 	PATRONI_ENABLE,
 	PGBOUNCER_ENABLE,
 	PGBACKREST_ENABLE,
+	SSHD_ENABLE,
 	PATRONI_CONF,
 	PGBOUNCER_INI,
 	PGBOUNCER_USERLIST,
@@ -290,12 +291,19 @@ function pgbouncerNode() {
 }
 
 // sshdNode — supervised long-running sshd sidecar on the primary (restart
-// always). Gated on REPL_ROLE because this is evaluated at tree-build time,
-// before postgres is up; native replicas are never primary. Runs sshd with -D
-// (don't daemonize): without it sshd forks into the background and the parent
-// exits 0 immediately, making ezx restart-loop on the held port 22.
+// always). Only started when SSHD_ENABLE=true or pgBackRest standby backup is
+// configured (so standalone containers do not expose an unnecessary root sshd).
+// Runs sshd with -D (don't daemonize): without it sshd forks into the
+// background and the parent exits 0 immediately, making ezx restart-loop.
+function shouldRunSshd() {
+	if (REPL_ROLE === "replica") return false;
+	if (SSHD_ENABLE) return true;
+	const standby = String(env.get("PGBACKREST_BACKUP_STANDBY", "")).toLowerCase();
+	return PGBACKREST_ENABLE && ["y", "yes", "1", "on", "true", "prefer"].includes(standby);
+}
+
 function sshdNode() {
-	if (REPL_ROLE === "replica") return null;
+	if (!shouldRunSshd()) return null;
 	if (!fs.exists("/usr/sbin/sshd")) return null;
 	return {
 		name: "sshd",

@@ -37,6 +37,7 @@ const PGBACKREST_ENABLE = env.bool("PGBACKREST_ENABLE");
 const PGBACKREST_AUTO = env.bool("PGBACKREST_AUTO_ENABLE");
 const PGBACKREST_ARCHIVE = env.bool("PGBACKREST_ARCHIVE_ENABLE", true);
 const SLEEP_MODE = env.bool("SLEEP_MODE");
+const SSHD_ENABLE = env.bool("SSHD_ENABLE", false);
 const CITUS_ENABLE = env.bool("CITUS_ENABLE");
 
 // HA / replication role.
@@ -115,6 +116,7 @@ module.exports = {
 	PGBACKREST_AUTO,
 	PGBACKREST_ARCHIVE,
 	SLEEP_MODE,
+	SSHD_ENABLE,
 	CITUS_ENABLE,
 	CITUS_GROUP,
 	CITUS_DATABASE,

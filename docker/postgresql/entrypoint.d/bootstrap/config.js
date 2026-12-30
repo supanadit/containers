@@ -494,7 +494,7 @@ const patroniYaml = yaml.build({
 					logging_collector: "on",
 					max_wal_senders: env.int("PATRONI_MAX_WAL_SENDERS", 10),
 					max_replication_slots: env.int("PATRONI_MAX_REPLICATION_SLOTS", 10),
-					wal_keep_segments: env.int("PATRONI_WAL_KEEP_SEGMENTS", 8),
+					wal_keep_size: env.get("PATRONI_WAL_KEEP_SIZE", env.get("REPLICATION_WAL_KEEP_SIZE", "256MB")),
 					archive_mode: pgbackrestArchive ? "on" : "off",
 					archive_timeout: env.get("ARCHIVE_TIMEOUT", "1800s"),
 					archive_command: archiveCommand,
@@ -515,11 +515,11 @@ const patroniYaml = yaml.build({
 		authentication: {
 			replication: {
 				username: env.get("REPLICATION_USER", "replicator"),
-				password: env.get("REPLICATION_PASSWORD", "replicator_password"),
+				password: env.get("REPLICATION_PASSWORD", ""),
 			},
 			superuser: {
 				username: PG_USER,
-				password: env.get("POSTGRES_PASSWORD", "postgres_password"),
+				password: env.get("POSTGRES_PASSWORD", ""),
 			},
 		},
 		parameters: {

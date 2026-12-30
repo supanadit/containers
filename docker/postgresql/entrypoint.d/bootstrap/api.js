@@ -106,6 +106,7 @@ function regenerateForReplica() {
 			"pg2-host=" + primaryHost + "\n" +
 				"pg2-host-port=" + sshPort + "\n" +
 				"pg2-host-user=" + sshUser + "\n" +
+				"pg2-path=" + primaryPath + "\n" +
 				"pg2-port=" + primaryPort + "\n" +
 				"pg2-user=" + env.get("PGBACKREST_PRIMARY_USER", PG_USER) + "\n" +
 				"pg2-host-key-file=" + sshKey + "\n",

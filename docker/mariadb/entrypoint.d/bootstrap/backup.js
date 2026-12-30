@@ -39,6 +39,8 @@ const {
 	MARIADB_RUN_DIR,
 	MARIADB_SOCKET,
 	MARIADB_ROOT_PASSWORD,
+	MARIADB_SSL_ENABLE,
+	MARIADB_SSL_CERT_DIR,
 } = require("./env");
 
 const MYSQL_USER = "mysql";
@@ -149,20 +151,48 @@ function chains() {
 // Tool invocations
 // ---------------------------------------------------------------------------
 
+// latestOpenChain — newest chain whose full base is still open (prepared with
+// --apply-log-only and not yet closed). Used for incremental backups: the new
+// incremental uses the chain's last member as --incremental-basedir, and is
+// then prepared INTO chain.base (the full backup dir).
+function latestOpenChain() {
+	const all = chains();
+	for (let i = all.length - 1; i >= 0; i--) {
+		if (isOpenBase(all[i].base)) return all[i];
+	}
+	return null;
+}
+
+// writeBackupAuthFile — write a temporary defaults-extra-file so the root
+// password is not passed on the command line (visible in /proc/*/cmdline).
+function writeBackupAuthFile() {
+	const file = fs.tempFile("/tmp", "mariabackup-auth");
+	const lines = ["[client]", "user=root", "socket=" + MARIADB_SOCKET];
+	if (MARIADB_ROOT_PASSWORD) {
+		lines.push("password=" + MARIADB_ROOT_PASSWORD);
+	}
+	fs.write(file, lines.join("\n") + "\n", { mode: 0o600 });
+	fs.chown(file, MYSQL_USER + ":" + MYSQL_GROUP);
+	return file;
+}
+
 // backupArgs — mariabackup/xtrabackup --backup argument list (args array, no
 // shell). --datadir is required: the container's my.cnf lives at a
 // non-standard path (/opt/containers/config/my.cnf) so the tool cannot infer
 // the data directory. For incrementals, baseDir is the previous chain member.
-function backupArgs(targetDir, baseDir) {
+function backupArgs(targetDir, baseDir, authFile) {
 	const args = [
+		"--defaults-extra-file=" + authFile,
 		"--backup",
 		"--target-dir=" + targetDir,
 		"--datadir=" + MARIADB_DATA_DIR,
 		"--socket=" + MARIADB_SOCKET,
-		"--skip-ssl",
-		"--user=root",
-		"--password=" + MARIADB_ROOT_PASSWORD,
 	];
+	if (MARIADB_SSL_ENABLE) {
+		args.push("--ssl-ca=" + MARIADB_SSL_CERT_DIR + "/ca.crt");
+	} else {
+		args.push("--skip-ssl");
+	}
 	if (baseDir) args.push("--incremental-basedir=" + baseDir);
 	return args;
 }
@@ -320,15 +350,20 @@ function runBackup(type) {
 		const owner = MYSQL_USER + ":" + MYSQL_GROUP;
 		fs.ensureDir(MARIADB_BACKUP_DIR, { mode: 0o750, owner: owner });
 
-		// Incrementals need an open base; without one there is nothing to
-		// extend, so fail loudly rather than silently taking a weaker backup.
+		// Incrementals need an open chain; the new incremental diffs against
+		// the newest member (full or previous incr), while --prepare ALWAYS
+		// applies the incremental into the chain's FULL base directory.
+		let chain = null;
 		let base = null;
+		let prevMember = null;
 		if (kind === "incr") {
-			base = latestBase();
-			if (base === null) {
+			chain = latestOpenChain();
+			if (chain === null) {
 				log.error("No open base backup to extend; skipping incremental (take a full first)");
 				return;
 			}
+			base = chain.base;
+			prevMember = chain.members[chain.members.length - 1];
 		}
 
 		const method = MARIADB_BACKUP_METHOD;
@@ -346,14 +381,25 @@ function runBackup(type) {
 		const artifact = { type: kind, ts: stamp, name: kind + "_" + stamp };
 		const dir = MARIADB_BACKUP_DIR + "/" + artifact.name;
 		const baseDir = base === null ? null : MARIADB_BACKUP_DIR + "/" + base.name;
+		const incrBaseDir = prevMember === null ? null : MARIADB_BACKUP_DIR + "/" + prevMember.name;
 
 		log.info(
-			"Starting " + kind + " backup: " + dir + (baseDir ? " (base=" + base.name + ")" : ""),
+			"Starting " +
+				kind +
+				" backup: " +
+				dir +
+				(incrBaseDir ? " (incremental-basedir=" + prevMember.name + ", target-base=" + base.name + ")" : ""),
 		);
 		fs.ensureDir(dir, { mode: 0o750, owner: owner });
 
-		// 1) Take the backup.
-		const code = runTool(method, backupArgs(dir, baseDir), true);
+		// 1) Take the backup using a 0600 temp auth file (never --password= on CLI).
+		const authFile = writeBackupAuthFile();
+		let code = 1;
+		try {
+			code = runTool(method, backupArgs(dir, incrBaseDir, authFile), true);
+		} finally {
+			fs.remove(authFile);
+		}
 		if (code !== 0 || fs.readDir(dir).length === 0) {
 			log.error("Backup command failed (code=" + code + "); backup NOT taken");
 			fs.removeAll(dir);
@@ -361,8 +407,8 @@ function runBackup(type) {
 		}
 
 		// 2) Prepare it (apply-log-only) — the roll-forward step. For an
-		// incremental this applies into the base, so the base stays the single
-		// accumulated restore image.
+		// incremental this ALWAYS applies into the chain's FULL base, so the
+		// full base stays the single accumulated restore image.
 		const pCode =
 			kind === "full"
 				? runTool(method, prepareArgs(dir, null, false), true)

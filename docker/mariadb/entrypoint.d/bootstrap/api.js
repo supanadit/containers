@@ -1,7 +1,7 @@
 // api.js — operator-facing API routes + composite health checks for MariaDB.
 // All handlers live on the shared health server (EZX_HEALTH_ADDR) and run on
 // HTTP goroutines while the chain supervises.
-const { env, api, probe } = require("ezx");
+const { env, api, probe, process, scheduler } = require("ezx");
 const {
 	MARIADB_DATA_DIR,
 	MARIADB_ROOT_PASSWORD,
@@ -35,21 +35,22 @@ function checkMariaDB() {
 // checkGalera — true when the node is connected to a Primary Galera cluster.
 function checkGalera() {
 	if (!MARIADB_GALERA_ENABLE) return true;
-	const res = probe.exec(
-		"mariadb",
+	const args = [
 		"--socket=" + MARIADB_SOCKET,
 		...tlsArgs(),
 		"-u",
 		"root",
-		"-p" + MARIADB_ROOT_PASSWORD,
-		"-N",
-		"-e",
-		"SHOW STATUS LIKE 'wsrep_cluster_status';",
-	);
-	// probe.exec only reports exit code; a non-zero exit means the query
-	// failed. We treat a successful query as healthy (the status value is
-	// checked by the operator via the comprehensive endpoint).
-	return res;
+	];
+	if (MARIADB_ROOT_PASSWORD) args.push("-p" + MARIADB_ROOT_PASSWORD);
+	args.push("-N", "-e", "SHOW STATUS LIKE 'wsrep_cluster_status';");
+	const res = process.capture({
+		process: {
+			binaryPath: "mariadb",
+			arguments: args,
+			check: false,
+		},
+	});
+	return res.code === 0 && /\bPrimary\b/.test(String(res.stdout || ""));
 }
 
 // checkDisk — true when the data mount has at least 10% free and 100MB free.
@@ -75,9 +76,30 @@ function handleHealth() {
 	return { healthy: main, checks };
 }
 
+// registerBackupRoutes — manual-trigger + status endpoints for scheduled
+// mariabackup chains (mirrors postgresql/api.js).
+function registerBackupRoutes() {
+	for (const type of ["full", "incr"]) {
+		const nodeName = "mariadb-backup-" + type;
+		api.post("/backup/" + type, () => {
+			const fired = scheduler.trigger(nodeName);
+			return {
+				ok: fired,
+				type: type,
+				inflight: scheduler.status(nodeName).inflight,
+			};
+		});
+	}
+	api.get("/backup/status", () => ({
+		full: scheduler.status("mariadb-backup-full"),
+		incr: scheduler.status("mariadb-backup-incr"),
+	}));
+}
+
 // registerOpsRoutes — bind operator routes on the shared health server.
 function registerOpsRoutes() {
 	api.get("/health/comprehensive", () => handleHealth());
+	registerBackupRoutes();
 }
 
 module.exports = {

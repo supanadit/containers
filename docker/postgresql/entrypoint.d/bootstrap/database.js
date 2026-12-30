@@ -7,6 +7,7 @@ const {
 	PGRUN,
 	PG_USER,
 	PG_GROUP,
+	PG_DB,
 	PG_PORT,
 	PG_PASS,
 	STANZA,
@@ -433,13 +434,22 @@ function setPassword() {
 	runOnTempServer("ALTER USER postgres PASSWORD '" + String(PG_PASS).replace(/'/g, "''") + "';", "pw");
 }
 
+function createDatabase() {
+	if (!PG_DB || PG_DB === "postgres") return;
+	const ident = '"' + String(PG_DB).replace(/"/g, '""') + '"';
+	runOnTempServer("CREATE DATABASE " + ident + ";", "create-db");
+}
+
 function createReplicationUser() {
 	if (HA_MODE !== "native" || REPL_ROLE !== "primary") return;
+	if (!REPL_PASSWORD) {
+		throw new Error("REPLICATION_PASSWORD is required when HA_MODE=native and REPLICATION_ROLE=primary");
+	}
 	runOnTempServer(
 		"CREATE USER " +
 			(REPL_USER || "replicator") +
 			" REPLICATION LOGIN PASSWORD '" +
-			String(REPL_PASSWORD || "replicator_password").replace(/'/g, "''") +
+			String(REPL_PASSWORD).replace(/'/g, "''") +
 			"';",
 		"repl-user",
 	);
@@ -546,6 +556,7 @@ function initdb() {
 	if (fs.exists(PGDATA + "/PG_VERSION")) fs.chmod(PGDATA + "/PG_VERSION", 0o644);
 
 	setPassword();
+	createDatabase();
 	createReplicationUser();
 	verifyClusterIntegrity();
 }

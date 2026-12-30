@@ -109,8 +109,8 @@ function validateEnvironment() {
 
 		// Repo type
 		const repoType = env.get("PGBACKREST_REPO_TYPE", "posix");
-		if (!["posix", "filesystem", "s3", "gcs", "sftp"].includes(repoType)) {
-			fail(`Invalid PGBACKREST_REPO_TYPE: ${repoType} (must be posix|filesystem|s3|gcs|sftp)`);
+		if (!["posix", "filesystem", "s3", "gcs", "sftp", "azure"].includes(repoType)) {
+			fail(`Invalid PGBACKREST_REPO_TYPE: ${repoType} (must be posix|filesystem|s3|gcs|sftp|azure)`);
 		}
 
 		if (repoType === "s3") {
@@ -208,6 +208,15 @@ function validateHaConfiguration() {
 		failed = true;
 	};
 	const warn = (msg) => log.warn(msg);
+
+	if (env.bool("PATRONI_ENABLE")) {
+		if (!env.get("POSTGRES_PASSWORD")) {
+			warn("PATRONI_ENABLE=true but POSTGRES_PASSWORD is empty; set a strong superuser password for production");
+		}
+		if (!env.get("REPLICATION_PASSWORD")) {
+			warn("PATRONI_ENABLE=true but REPLICATION_PASSWORD is empty; set a strong replication password for production");
+		}
+	}
 
 	if (env.get("HA_MODE", "") === "native") {
 		if (env.bool("PATRONI_ENABLE")) {

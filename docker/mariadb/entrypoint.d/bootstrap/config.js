@@ -31,6 +31,7 @@ const {
 	MARIADB_GALERA_CLUSTER_NAME,
 	MARIADB_GALERA_SEEDS,
 	MARIADB_GALERA_SST_METHOD,
+	MARIADB_GALERA_SST_AUTH,
 	MARIADB_GALERA_THREADS,
 	MARIADB_GALERA_SERVER_ID,
 	MARIADB_NODE_ADDRESS,
@@ -92,6 +93,7 @@ function mariadbConfig() {
 		mysqld.set("wsrep_cluster_name", MARIADB_GALERA_CLUSTER_NAME);
 		mysqld.set("wsrep_cluster_address", MARIADB_GALERA_SEEDS);
 		mysqld.set("wsrep_sst_method", MARIADB_GALERA_SST_METHOD);
+		if (MARIADB_GALERA_SST_AUTH) mysqld.set("wsrep_sst_auth", MARIADB_GALERA_SST_AUTH);
 		mysqld.set("wsrep_slave_threads", MARIADB_GALERA_THREADS);
 		mysqld.set("server_id", MARIADB_GALERA_SERVER_ID);
 		if (MARIADB_NODE_ADDRESS) mysqld.set("wsrep_node_address", MARIADB_NODE_ADDRESS);
