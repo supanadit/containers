@@ -36,7 +36,7 @@ ops = [
 name = "xtrabackup"
 needs = ["system-deps", "mysql"]
 ops = [
-  { source_install = { type = "git", url = "https://github.com/percona/percona-xtrabackup.git", ref = "percona-xtrabackup-${XTRABACKUP_VERSION}", strategy = "cmake", prefix = "/usr/local/xtrabackup", jobs = 4, flags = ["-DWITH_BOOST=/tmp/boost", "-DDOWNLOAD_BOOST=1", "-DWITH_MAN_PAGES=OFF", "-DWITH_UNIT_TESTS=OFF", "-DCMAKE_BUILD_TYPE=Release"], after = [{ raw = "ln -sf /usr/local/xtrabackup/bin/xtrabackup /usr/local/bin/xtrabackup" }, { raw = "strip --strip-unneeded /usr/local/xtrabackup/bin/* 2>/dev/null || true" }, { raw = "rm -rf /tmp/boost" }] } },
+  { source_install = { type = "git", url = "https://github.com/percona/percona-xtrabackup.git", ref = "percona-xtrabackup-${XTRABACKUP_VERSION}", strategy = "cmake", prefix = "/usr/local/xtrabackup", jobs = 4, before = [{ raw = "git submodule update --init --recursive" }], flags = ["-DWITH_BOOST=/tmp/boost", "-DDOWNLOAD_BOOST=1", "-DWITH_MAN_PAGES=OFF", "-DWITH_UNIT_TESTS=OFF", "-DCMAKE_BUILD_TYPE=Release"], after = [{ raw = "ln -sf /usr/local/xtrabackup/bin/xtrabackup /usr/local/bin/xtrabackup" }, { raw = "strip --strip-unneeded /usr/local/xtrabackup/bin/* 2>/dev/null || true" }, { raw = "rm -rf /tmp/boost" }] } },
   { verify = [{ file = "/usr/local/bin/xtrabackup" }] },
 ]
 
