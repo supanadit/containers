@@ -12,7 +12,7 @@ XTRABACKUP_VERSION = "8.4.0-2"
 [[components]]
 name = "system-deps"
 ops = [
-  { packages = { build = ["build-essential", "cmake", "pkg-config", "git", "wget", "bison", "libssl-dev", "libncurses-dev", "libreadline-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libaio-dev", "libnuma-dev", "libtirpc-dev", "libudev-dev", "libgcrypt20-dev", "libev-dev"], runtime = ["curl", "ca-certificates", "zlib1g", "libssl3", "liblz4-1", "libzstd1", "libcurl4", "libaio1", "libnuma1", "libtirpc3", "libudev1", "libgcrypt20", "libev4", "libncurses6", "libreadline8", "procps", "tzdata", "openssh-client", "socat", "rsync"] } },
+  { packages = { build = ["build-essential", "cmake", "pkg-config", "git", "wget", "bison", "libssl-dev", "libncurses-dev", "libreadline-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libaio-dev", "libnuma-dev", "libtirpc-dev", "libudev-dev", "libgcrypt20-dev", "libev-dev", "libproc2-dev", "xxd"], runtime = ["curl", "ca-certificates", "zlib1g", "libssl3", "liblz4-1", "libzstd1", "libcurl4", "libaio1", "libnuma1", "libtirpc3", "libudev1", "libgcrypt20", "libev4", "libncurses6", "libreadline8", "procps", "tzdata", "openssh-client", "socat", "rsync"] } },
   { packages = ["locales"] },
   { raw = "echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen && locale-gen && update-locale LANG=en_US.UTF-8" },
 ]
@@ -46,7 +46,7 @@ ops = [
 name = "cleanup"
 needs = ["mysql", "xtrabackup"]
 ops = [
-  { packages = { remove = ["build-essential", "cmake", "pkg-config", "git", "wget", "bison", "libssl-dev", "libncurses-dev", "libreadline-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libaio-dev", "libnuma-dev", "libtirpc-dev", "libudev-dev", "libgcrypt20-dev", "libev-dev", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "apt", "apt-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
+  { packages = { remove = ["build-essential", "cmake", "pkg-config", "git", "wget", "bison", "libssl-dev", "libncurses-dev", "libreadline-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libaio-dev", "libnuma-dev", "libtirpc-dev", "libudev-dev", "libgcrypt20-dev", "libev-dev", "libproc2-dev", "xxd", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "apt", "apt-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
   { raw = "find /usr/local -name '*.a' -delete" },
   { raw = "find /usr/local -name '*.la' -delete" },
   { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
