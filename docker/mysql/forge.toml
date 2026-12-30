@@ -1,0 +1,56 @@
+[project]
+name = "mysql"
+description = "MySQL built from source with matching Percona XtraBackup"
+no_cache = true
+
+[vars]
+MYSQL_VERSION = "8.4.5"
+XTRABACKUP_VERSION = "8.4.0-2"
+
+# ============ 1. SYSTEM LAYER ============
+
+[[components]]
+name = "system-deps"
+ops = [
+  { packages = { build = ["build-essential", "cmake", "pkg-config", "git", "wget", "bison", "libssl-dev", "libncurses-dev", "libreadline-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libaio-dev", "libnuma-dev", "libtirpc-dev", "libudev-dev", "libgcrypt20-dev", "libev-dev"], runtime = ["curl", "ca-certificates", "zlib1g", "libssl3", "liblz4-1", "libzstd1", "libcurl4", "libaio1", "libnuma1", "libtirpc3", "libudev1", "libgcrypt20", "libev4", "libncurses6", "libreadline8", "procps", "tzdata", "openssh-client", "socat", "rsync"] } },
+  { packages = ["locales"] },
+  { raw = "echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen && locale-gen && update-locale LANG=en_US.UTF-8" },
+]
+
+# ============ 2. MYSQL CORE ============
+
+[[components]]
+name = "mysql"
+needs = ["system-deps"]
+ops = [
+  { user = { name = "mysql", create_home = true } },
+  { source_install = { type = "archive", url = "https://dev.mysql.com/get/Downloads/MySQL-8.4/mysql-${MYSQL_VERSION}.tar.gz", strategy = "cmake", prefix = "/usr/local/mysql", jobs = 4, flags = ["-DWITH_SSL=system", "-DWITH_ZLIB=bundled", "-DWITH_ZSTD=bundled", "-DWITH_LZ4=bundled", "-DWITH_UNIT_TESTS=OFF", "-DWITH_ROUTER=OFF", "-DWITH_MYSQLX=ON", "-DWITH_GROUP_REPLICATION=ON", "-DCMAKE_BUILD_TYPE=Release", "-DWITH_DEBUG=OFF"], after = [{ raw = "find /usr/local/mysql/bin /usr/local/mysql/lib -type f -exec strip --strip-unneeded {} + 2>/dev/null || true" }, { raw = "rm -rf /usr/local/mysql/mysql-test /usr/local/mysql/docs /usr/local/mysql/man /usr/local/mysql/support-files" }], env = { PATH = "/usr/local/mysql/bin:${PATH}" } } },
+  { raw = "mkdir -p /opt/container && /usr/local/mysql/bin/mysql_tzinfo_to_sql /usr/share/zoneinfo > /opt/container/mysql-tzdata.sql && test -s /opt/container/mysql-tzdata.sql" },
+  { verify = [{ file = "/usr/local/mysql/bin/mysqld" }, { file = "/usr/local/mysql/bin/mysql" }, { file = "/opt/container/mysql-tzdata.sql" }] },
+]
+
+# ============ 3. PERCONA XTRABACKUP ============
+
+# Version-coupled with MySQL major/minor (8.4.x -> XtraBackup 8.4.x).
+[[components]]
+name = "xtrabackup"
+needs = ["system-deps", "mysql"]
+ops = [
+  { source_install = { type = "git", url = "https://github.com/percona/percona-xtrabackup.git", ref = "percona-xtrabackup-${XTRABACKUP_VERSION}", strategy = "cmake", prefix = "/usr/local/xtrabackup", jobs = 4, flags = ["-DWITH_BOOST=/tmp/boost", "-DDOWNLOAD_BOOST=1", "-DWITH_MAN_PAGES=OFF", "-DWITH_UNIT_TESTS=OFF", "-DCMAKE_BUILD_TYPE=Release"], after = [{ raw = "ln -sf /usr/local/xtrabackup/bin/xtrabackup /usr/local/bin/xtrabackup" }, { raw = "strip --strip-unneeded /usr/local/xtrabackup/bin/* 2>/dev/null || true" }, { raw = "rm -rf /tmp/boost" }] } },
+  { verify = [{ file = "/usr/local/bin/xtrabackup" }] },
+]
+
+# ============ 4. IMAGE CLEANUP ============
+
+[[components]]
+name = "cleanup"
+needs = ["mysql", "xtrabackup"]
+ops = [
+  { packages = { remove = ["build-essential", "cmake", "pkg-config", "git", "wget", "bison", "libssl-dev", "libncurses-dev", "libreadline-dev", "zlib1g-dev", "liblz4-dev", "libzstd-dev", "libcurl4-openssl-dev", "libaio-dev", "libnuma-dev", "libtirpc-dev", "libudev-dev", "libgcrypt20-dev", "libev-dev", "nano", "vim-tiny", "less", "info", "install-info", "diffutils", "mailcap", "bsdmainutils", "gnupg", "gnupg-l10n", "gnupg-utils", "apt", "apt-utils", "pppoe", "pppoeconf", "pppconfig", "whois", "hostname", "kmod", "logrotate", "e2fsprogs-extra", "libsasl2-modules"] } },
+  { raw = "find /usr/local -name '*.a' -delete" },
+  { raw = "find /usr/local -name '*.la' -delete" },
+  { raw = "find /usr/share -type d -name doc -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name man -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share -type d -name info -exec rm -rf {} + 2>/dev/null || true" },
+  { raw = "find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true" },
+]

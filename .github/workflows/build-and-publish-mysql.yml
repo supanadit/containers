@@ -1,0 +1,74 @@
+name: Build and Publish MySQL Container
+permissions:
+  contents: read
+  packages: write
+
+on:
+  push:
+    tags:
+      - "mysql-*"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      container: ${{ steps.extract.outputs.container }}
+      revision: ${{ steps.extract.outputs.revision }}
+      matrix: ${{ steps.versions.outputs.matrix }}
+      context: ${{ steps.versions.outputs.context }}
+    steps:
+      - name: Extract container and revision
+        id: extract
+        run: |
+          TAG=${{ github.ref_name }}
+          IFS='-' read -ra parts <<< "$TAG"
+          CONTAINER=${parts[0]}
+          if [ ${#parts[@]} -eq 2 ]; then
+            REVISION=${parts[1]}
+          else
+            echo "Invalid tag format for MySQL. Expected: mysql-<revision>"
+            exit 1
+          fi
+          echo "container=$CONTAINER" >> $GITHUB_OUTPUT
+          echo "revision=$REVISION" >> $GITHUB_OUTPUT
+
+      - name: Set matrix and context for MySQL
+        id: versions
+        run: |
+          MATRIX='[{"version": "8.4.5", "mysql_version": "8.4.5", "xtrabackup_version": "8.4.0-2"}]'
+          CONTEXT="docker/mysql"
+          echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
+          echo "context=$CONTEXT" >> $GITHUB_OUTPUT
+
+  build:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GCR_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ needs.setup.outputs.context }}
+          push: true
+          build-args: |
+            MYSQL_VERSION=${{ matrix.mysql_version }}
+            XTRABACKUP_VERSION=${{ matrix.xtrabackup_version }}
+          tags: ghcr.io/${{ github.repository_owner }}/containers/${{ needs.setup.outputs.container }}:${{ matrix.version }}-${{ needs.setup.outputs.revision }}
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-mysql-${{ matrix.version }}
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache-release-mysql-${{ matrix.version }},mode=max,ignore-error=true
