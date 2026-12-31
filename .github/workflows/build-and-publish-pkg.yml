@@ -14,9 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       kind: ${{ steps.meta.outputs.kind }}
+      abi: ${{ steps.meta.outputs.abi }}
       name: ${{ steps.meta.outputs.name }}
       version: ${{ steps.meta.outputs.version }}
       revision: ${{ steps.meta.outputs.revision }}
+      tag: ${{ steps.meta.outputs.tag }}
       context: ${{ steps.meta.outputs.context }}
       dockerfile: ${{ steps.meta.outputs.dockerfile }}
       image: ${{ steps.meta.outputs.image }}
@@ -36,48 +38,64 @@ jobs:
           OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
 
-          # Supported tags (Option A):
-          #   base-<epoch>-r<rev>         -> ghcr.io/<owner>/containers/base:<epoch>-r<rev>
-          #   base-forge-<ver>-r<rev>     -> ghcr.io/<owner>/containers/base-forge:<ver>-r<rev>
-          #   base-ezx-<ver>-r<rev>       -> ghcr.io/<owner>/containers/base-ezx:<ver>-r<rev>
-          #   pkg-<name>-<ver>-r<rev>     -> ghcr.io/<owner>/containers/pkg/<name>:<ver>-r<rev> (+ :<ver>-dev-r<rev>)
-          if [[ "$TAG" =~ ^base-forge-(.+)-(r[0-9]+)$ ]]; then
+          # Supported tags:
+          #   base-<abi>-runtime-r<rev>     -> ghcr.io/<owner>/containers/base/<abi>/runtime:r<rev>
+          #   base-<abi>-forge-<ver>-r<rev> -> ghcr.io/<owner>/containers/base/<abi>/forge:<ver>-r<rev>
+          #   base-<abi>-ezx-<ver>-r<rev>   -> ghcr.io/<owner>/containers/base/<abi>/ezx:<ver>-r<rev>
+          #   pkg-<name>-<ver>-r<rev>       -> ghcr.io/<owner>/containers/pkg/<name>:<ver>-r<rev> (+ :<ver>-dev-r<rev>)
+          if [[ "$TAG" =~ ^base-([a-z0-9]+)-forge-(.+)-(r[0-9]+)$ ]]; then
+            ABI="${BASH_REMATCH[1]}"
+            VERSION="${BASH_REMATCH[2]}"
+            REV="${BASH_REMATCH[3]}"
             echo "kind=single" >> "$GITHUB_OUTPUT"
-            echo "name=base-forge" >> "$GITHUB_OUTPUT"
-            echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-            echo "revision=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+            echo "abi=${ABI}" >> "$GITHUB_OUTPUT"
+            echo "name=forge" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "revision=${REV}" >> "$GITHUB_OUTPUT"
+            echo "tag=${VERSION}-${REV}" >> "$GITHUB_OUTPUT"
             echo "context=packages/base" >> "$GITHUB_OUTPUT"
             echo "dockerfile=packages/base/Dockerfile.forge" >> "$GITHUB_OUTPUT"
-            echo "image=ghcr.io/${OWNER}/containers/base-forge" >> "$GITHUB_OUTPUT"
+            echo "image=ghcr.io/${OWNER}/containers/base/${ABI}/forge" >> "$GITHUB_OUTPUT"
             echo "version_arg=FORGE_VERSION" >> "$GITHUB_OUTPUT"
             DOCKERFILE="packages/base/Dockerfile.forge"
-          elif [[ "$TAG" =~ ^base-ezx-(.+)-(r[0-9]+)$ ]]; then
+          elif [[ "$TAG" =~ ^base-([a-z0-9]+)-ezx-(.+)-(r[0-9]+)$ ]]; then
+            ABI="${BASH_REMATCH[1]}"
+            VERSION="${BASH_REMATCH[2]}"
+            REV="${BASH_REMATCH[3]}"
             echo "kind=single" >> "$GITHUB_OUTPUT"
-            echo "name=base-ezx" >> "$GITHUB_OUTPUT"
-            echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-            echo "revision=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+            echo "abi=${ABI}" >> "$GITHUB_OUTPUT"
+            echo "name=ezx" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "revision=${REV}" >> "$GITHUB_OUTPUT"
+            echo "tag=${VERSION}-${REV}" >> "$GITHUB_OUTPUT"
             echo "context=packages/base" >> "$GITHUB_OUTPUT"
             echo "dockerfile=packages/base/Dockerfile.ezx" >> "$GITHUB_OUTPUT"
-            echo "image=ghcr.io/${OWNER}/containers/base-ezx" >> "$GITHUB_OUTPUT"
+            echo "image=ghcr.io/${OWNER}/containers/base/${ABI}/ezx" >> "$GITHUB_OUTPUT"
             echo "version_arg=EZX_VERSION" >> "$GITHUB_OUTPUT"
             DOCKERFILE="packages/base/Dockerfile.ezx"
-          elif [[ "$TAG" =~ ^base-(.+)-(r[0-9]+)$ ]]; then
+          elif [[ "$TAG" =~ ^base-([a-z0-9]+)-runtime-(r[0-9]+)$ ]]; then
+            ABI="${BASH_REMATCH[1]}"
+            REV="${BASH_REMATCH[2]}"
             echo "kind=single" >> "$GITHUB_OUTPUT"
-            echo "name=base" >> "$GITHUB_OUTPUT"
-            echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-            echo "revision=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+            echo "abi=${ABI}" >> "$GITHUB_OUTPUT"
+            echo "name=runtime" >> "$GITHUB_OUTPUT"
+            echo "version=${ABI}" >> "$GITHUB_OUTPUT"
+            echo "revision=${REV}" >> "$GITHUB_OUTPUT"
+            echo "tag=${REV}" >> "$GITHUB_OUTPUT"
             echo "context=packages/base" >> "$GITHUB_OUTPUT"
             echo "dockerfile=packages/base/Dockerfile.base" >> "$GITHUB_OUTPUT"
-            echo "image=ghcr.io/${OWNER}/containers/base" >> "$GITHUB_OUTPUT"
+            echo "image=ghcr.io/${OWNER}/containers/base/${ABI}/runtime" >> "$GITHUB_OUTPUT"
             echo "version_arg=ABI" >> "$GITHUB_OUTPUT"
             DOCKERFILE="packages/base/Dockerfile.base"
           elif [[ "$TAG" =~ ^pkg-([a-z0-9-]+)-([0-9][^-]*)-(r[0-9]+)$ ]]; then
             NAME="${BASH_REMATCH[1]}"
             VER_VAR="$(echo "$NAME" | tr -d '-' | tr '[:lower:]' '[:upper:]')_VERSION"
             echo "kind=pkg" >> "$GITHUB_OUTPUT"
+            echo "abi=v1" >> "$GITHUB_OUTPUT"
             echo "name=${NAME}" >> "$GITHUB_OUTPUT"
             echo "version=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
             echo "revision=${BASH_REMATCH[3]}" >> "$GITHUB_OUTPUT"
+            echo "tag=${BASH_REMATCH[2]}-${BASH_REMATCH[3]}" >> "$GITHUB_OUTPUT"
             echo "context=packages/${NAME}" >> "$GITHUB_OUTPUT"
             echo "dockerfile=packages/${NAME}/Dockerfile" >> "$GITHUB_OUTPUT"
             echo "image=ghcr.io/${OWNER}/containers/pkg/${NAME}" >> "$GITHUB_OUTPUT"
@@ -113,15 +131,16 @@ jobs:
           file: ${{ needs.parse.outputs.dockerfile }}
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-${{ needs.parse.outputs.revision }}
-          cache-from: type=gha,scope=${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}
-          cache-to: type=gha,mode=max,scope=${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}
+          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.tag }}
+          cache-from: type=gha,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}
+          cache-to: type=gha,mode=max,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}
           build-args: |
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
+            ABI=${{ needs.parse.outputs.abi }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
-            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base-forge:1.4.0-r1
-            BASE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base:v1-r1
+            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.4.0-r1
+            BASE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/runtime:r1
 
   build-pkg:
     if: needs.parse.outputs.kind == 'pkg'
@@ -164,6 +183,6 @@ jobs:
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
-            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base-forge:1.4.0-r1
+            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.4.0-r1
             OPENSSL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/openssl:3.0.22-r1
             OPENSSL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/openssl:3.0.22-dev-r1
