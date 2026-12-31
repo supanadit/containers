@@ -1,0 +1,13 @@
+[project]
+name = "zstd"
+description = "Zstandard compression library and CLI built from upstream source"
+no_cache = true
+
+[vars]
+ZSTD_VERSION = "1.5.7"
+
+[[components]]
+name = "zstd"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz", version = "${ZSTD_VERSION}", license = "BSD-3-Clause", strategy = "make", flags = ["PREFIX=/opt/forge", "LIBDIR=/opt/forge/lib"], verify = [{ file = "/opt/forge/lib/libzstd.so.1" }] } },
+]

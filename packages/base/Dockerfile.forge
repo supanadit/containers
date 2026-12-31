@@ -1,0 +1,52 @@
+# Build-time base image with pinned Debian Bookworm toolchain (glibc 2.36 / gcc 12) + forge.
+# Never shipped to end users — used as `FROM ... AS setup` for packages/* and docker/*.
+# syntax=docker/dockerfile:1.6
+FROM debian:bookworm AS base
+
+ARG FORGE_VERSION=1.4.0
+ARG TARGETARCH=amd64
+ARG BUILD_DATE
+ARG VCS_REF
+
+LABEL org.opencontainers.image.created=${BUILD_DATE} \
+    org.opencontainers.image.revision=${VCS_REF} \
+    org.opencontainers.image.title="base-forge" \
+    org.opencontainers.image.description="Pinned glibc 2.36 / gcc 12 build toolchain with forge" \
+    org.opencontainers.image.authors="Supan Adit Pratama <email@supanadit.com>" \
+    org.opencontainers.image.source=https://github.com/supanadit/containers
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    FORGE_ABI="v1" \
+    FORGE_PREFIX="/opt/forge" \
+    PATH="/opt/forge/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    PKG_CONFIG_PATH="/opt/forge/lib/pkgconfig:/opt/forge/share/pkgconfig" \
+    CPPFLAGS="-I/opt/forge/include" \
+    LDFLAGS="-L/opt/forge/lib -Wl,-rpath,/opt/forge/lib"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        pkg-config \
+        autoconf \
+        automake \
+        libtool \
+        cmake \
+        meson \
+        ninja-build \
+        git \
+        curl \
+        ca-certificates \
+        file \
+        locales \
+        tzdata \
+    && mkdir -p /opt/forge/bin /opt/forge/lib /opt/forge/include /var/lib/forge/installed \
+    && echo "/opt/forge/lib" > /etc/ld.so.conf.d/forge.conf \
+    && /sbin/ldconfig \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN cd /tmp \
+    && curl -fsSL "https://github.com/supanadit/forge/releases/download/${FORGE_VERSION}/forge-${FORGE_VERSION}-linux-${TARGETARCH}" -o "forge-${FORGE_VERSION}-linux-${TARGETARCH}" \
+    && curl -fsSL "https://github.com/supanadit/forge/releases/download/${FORGE_VERSION}/forge-${FORGE_VERSION}-linux-${TARGETARCH}.sha256" -o forge.sha256 \
+    && sha256sum -c forge.sha256 \
+    && mv "forge-${FORGE_VERSION}-linux-${TARGETARCH}" /usr/local/bin/forge \
+    && chmod 0755 /usr/local/bin/forge \
+    && rm -f forge.sha256

@@ -1,0 +1,26 @@
+[project]
+name = "bzip2"
+description = "bzip2 compression library and CLI built from upstream source"
+no_cache = true
+
+[vars]
+BZIP2_VERSION = "1.0.8"
+
+[[components]]
+name = "bzip2"
+ops = [
+  { source_install = { type = "archive", url = "https://sourceware.org/pub/bzip2/bzip2-${BZIP2_VERSION}.tar.gz", version = "${BZIP2_VERSION}", license = "bzip2-1.0.6", strategy = "none",
+    after = [
+      { exec = { cmd = "make", args = ["-f", "Makefile-libbz2_so"] } },
+      { exec = { cmd = "make", args = ["clean"] } },
+      { exec = { cmd = "make", args = ["CFLAGS=-Wall -Winline -O2 -g -D_FILE_OFFSET_BITS=64 -fPIC"] } },
+      { exec = { cmd = "make", args = ["install", "PREFIX=${FORGE_DESTDIR}/opt/forge"] } },
+      { copy = [{ from = "libbz2.so.${BZIP2_VERSION}", to = "${FORGE_DESTDIR}/opt/forge/lib/libbz2.so.${BZIP2_VERSION}", mode = "0755" }] },
+      { symlink = [
+        { target = "libbz2.so.${BZIP2_VERSION}", link = "${FORGE_DESTDIR}/opt/forge/lib/libbz2.so.1.0", force = true },
+        { target = "libbz2.so.1.0", link = "${FORGE_DESTDIR}/opt/forge/lib/libbz2.so.1", force = true },
+        { target = "libbz2.so.1.0", link = "${FORGE_DESTDIR}/opt/forge/lib/libbz2.so", force = true },
+      ] },
+    ],
+    verify = [{ file = "/opt/forge/lib/libbz2.so.1.0" }] } },
+]

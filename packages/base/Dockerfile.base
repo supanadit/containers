@@ -1,0 +1,30 @@
+# Minimal FROM scratch runtime base image (glibc 2.36 + libstdc++ + ca-certificates + tzdata + locales).
+# Zero apt, zero dpkg, zero shell. Built using base-forge.
+# syntax=docker/dockerfile:1.6
+ARG BASE_FORGE_IMAGE=localhost/base-forge:1.4.0-r1
+
+FROM ${BASE_FORGE_IMAGE} AS build
+
+ARG ABI=v1
+
+COPY forge.toml /opt/forge.toml
+RUN forge build --verbose --var ABI=${ABI} /opt/forge.toml
+
+FROM scratch AS runtime
+
+ARG BUILD_DATE
+ARG VCS_REF
+
+LABEL org.opencontainers.image.created=${BUILD_DATE} \
+    org.opencontainers.image.revision=${VCS_REF} \
+    org.opencontainers.image.title="base" \
+    org.opencontainers.image.description="Minimal FROM scratch runtime base (glibc 2.36, libstdc++, ca-certificates, tzdata, locales)" \
+    org.opencontainers.image.authors="Supan Adit Pratama <email@supanadit.com>" \
+    org.opencontainers.image.source=https://github.com/supanadit/containers
+
+ENV PATH="/opt/forge/bin:/usr/local/bin:/usr/bin:/bin" \
+    LANG="en_US.UTF-8" \
+    LC_ALL="en_US.UTF-8" \
+    SSL_CERT_FILE="/etc/ssl/certs/ca-certificates.crt"
+
+COPY --from=build /rootfs/ /

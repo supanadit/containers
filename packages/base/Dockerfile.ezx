@@ -1,0 +1,39 @@
+# Supervised runtime base image: minimal FROM scratch base + checksum-verified ezx (no forge, no apt, no shell).
+# syntax=docker/dockerfile:1.6
+ARG BASE_IMAGE=localhost/base:v1-r1
+ARG BASE_FORGE_IMAGE=localhost/base-forge:1.4.0-r1
+
+FROM ${BASE_FORGE_IMAGE} AS fetch-ezx
+
+ARG EZX_VERSION=0.10.0
+ARG TARGETARCH=amd64
+
+RUN cd /tmp \
+    && curl -fsSL "https://github.com/supanadit/ezx/releases/download/${EZX_VERSION}/ezx-${EZX_VERSION}-linux-${TARGETARCH}" -o "ezx-${EZX_VERSION}-linux-${TARGETARCH}" \
+    && curl -fsSL "https://github.com/supanadit/ezx/releases/download/${EZX_VERSION}/ezx-${EZX_VERSION}-linux-${TARGETARCH}.sha256" -o ezx.sha256 \
+    && sha256sum -c ezx.sha256 \
+    && install -m 0755 "ezx-${EZX_VERSION}-linux-${TARGETARCH}" /tmp/ezx \
+    && mkdir -p /tmp/receipt \
+    && SHA="$(awk '{print $1}' ezx.sha256)" \
+    && printf '{\n  "name": "ezx",\n  "version": "%s",\n  "arch": "%s",\n  "purl": "pkg:github/supanadit/ezx@%s",\n  "sha256": "%s"\n}\n' \
+         "${EZX_VERSION}" "${TARGETARCH}" "${EZX_VERSION}" "${SHA}" > /tmp/receipt/ezx.json
+
+FROM ${BASE_IMAGE} AS runtime
+
+ARG EZX_VERSION=0.10.0
+ARG BUILD_DATE
+ARG VCS_REF
+
+LABEL org.opencontainers.image.created=${BUILD_DATE} \
+    org.opencontainers.image.revision=${VCS_REF} \
+    org.opencontainers.image.title="base-ezx" \
+    org.opencontainers.image.description="Minimal FROM scratch runtime base with ezx supervisor" \
+    org.opencontainers.image.authors="Supan Adit Pratama <email@supanadit.com>" \
+    org.opencontainers.image.source=https://github.com/supanadit/containers
+
+COPY --from=fetch-ezx /tmp/ezx /usr/local/bin/ezx
+COPY --from=fetch-ezx /tmp/receipt/ezx.json /var/lib/forge/installed/ezx.json
+
+ENV EZX_HEALTH_ADDR="127.0.0.1:8080"
+
+STOPSIGNAL SIGTERM

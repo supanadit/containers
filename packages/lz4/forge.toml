@@ -1,0 +1,13 @@
+[project]
+name = "lz4"
+description = "LZ4 compression library and CLI built from upstream source"
+no_cache = true
+
+[vars]
+LZ4_VERSION = "1.10.0"
+
+[[components]]
+name = "lz4"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/lz4/lz4/releases/download/v${LZ4_VERSION}/lz4-${LZ4_VERSION}.tar.gz", version = "${LZ4_VERSION}", license = "BSD-2-Clause", strategy = "make", flags = ["PREFIX=/opt/forge", "BUILD_SHARED=yes", "BUILD_STATIC=yes"], verify = [{ file = "/opt/forge/lib/liblz4.so.1" }] } },
+]

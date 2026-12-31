@@ -1,0 +1,13 @@
+[project]
+name = "openssl"
+description = "OpenSSL TLS/crypto libraries built from upstream source"
+no_cache = true
+
+[vars]
+OPENSSL_VERSION = "3.0.22"
+
+[[components]]
+name = "openssl"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz", version = "${OPENSSL_VERSION}", license = "Apache-2.0", strategy = "configure", configure_script = "./Configure", prefix = "/opt/forge", install_target = "install_sw", flags = ["--openssldir=/etc/ssl", "--libdir=lib", "shared", "no-tests", "-Wl,-rpath,/opt/forge/lib"], verify = [{ file = "/opt/forge/lib/libssl.so.3" }, { file = "/opt/forge/lib/libcrypto.so.3" }] } },
+]

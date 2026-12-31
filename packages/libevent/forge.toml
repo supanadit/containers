@@ -1,0 +1,15 @@
+[project]
+name = "libevent"
+description = "libevent asynchronous event library built from upstream source"
+no_cache = true
+
+[vars]
+LIBEVENT_VERSION = "2.1.12"
+
+[[components]]
+name = "libevent"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/libevent/libevent/releases/download/release-${LIBEVENT_VERSION}-stable/libevent-${LIBEVENT_VERSION}-stable.tar.gz", version = "${LIBEVENT_VERSION}", license = "BSD-3-Clause", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-samples", "--disable-libevent-regress", "--disable-debug-mode", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libevent-2.1.so.7" }] } },
+]

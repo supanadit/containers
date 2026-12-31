@@ -1,0 +1,61 @@
+[project]
+name = "base"
+description = "Minimal FROM scratch runtime rootfs (glibc 2.36, libstdc++, ca-certificates, tzdata, locales)"
+no_cache = true
+
+[vars]
+ROOTFS = "/rootfs"
+ABI = "v1"
+
+[[components]]
+name = "skeleton"
+ops = [
+  { mkdir = [
+    { path = "${ROOTFS}/etc/ld.so.conf.d" },
+    { path = "${ROOTFS}/etc/ssl/certs" },
+    { path = "${ROOTFS}/tmp", mode = "1777" },
+    { path = "${ROOTFS}/var/tmp", mode = "1777" },
+    { path = "${ROOTFS}/usr/lib/locale" },
+    { path = "${ROOTFS}/usr/share/zoneinfo" },
+    { path = "${ROOTFS}/opt/forge/bin" },
+    { path = "${ROOTFS}/opt/forge/lib" },
+    { path = "${ROOTFS}/opt/container" },
+    { path = "${ROOTFS}/opt/containers/data" },
+    { path = "${ROOTFS}/opt/containers/config" },
+    { path = "${ROOTFS}/opt/containers/logs" },
+    { path = "${ROOTFS}/opt/containers/run" },
+    { path = "${ROOTFS}/opt/containers/backup" },
+    { path = "${ROOTFS}/var/lib/forge/installed" },
+  ] },
+  { write = [
+    { path = "${ROOTFS}/etc/passwd", content = "root:x:0:0:root:/root:/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/sbin/nologin\n" },
+    { path = "${ROOTFS}/etc/group", content = "root:x:0:\nnogroup:x:65534:\n" },
+    { path = "${ROOTFS}/etc/nsswitch.conf", content = "passwd: files\ngroup: files\nhosts: files dns\n" },
+    { path = "${ROOTFS}/etc/os-release", content = "NAME=\"Supanadit Containers Base\"\nID=supanadit-base\nVERSION_ID=\"${ABI}\"\nPRETTY_NAME=\"Supanadit Containers Base ${ABI} (glibc 2.36)\"\nHOME_URL=\"https://github.com/supanadit/containers\"\n" },
+    { path = "${ROOTFS}/etc/ld.so.conf", content = "include /etc/ld.so.conf.d/*.conf\n" },
+    { path = "${ROOTFS}/etc/ld.so.conf.d/forge.conf", content = "/opt/forge/lib\n" },
+    { path = "${ROOTFS}/etc/timezone", content = "UTC\n" },
+  ] },
+]
+
+[[components]]
+name = "runtime"
+needs = ["skeleton"]
+ops = [
+  { seed_pkg = { dest = "${ROOTFS}", abi = "${ABI}", origin = "debian:bookworm-seed", runtime = ["libc6", "libgcc-s1", "libstdc++6"], receipts = ["libc6", "libgcc-s1", "libstdc++6", "ca-certificates", "tzdata"], keep_gconv = ["UNICODE.so", "UTF-16.so", "UTF-32.so", "ISO8859-1.so", "ISO8859-15.so", "CP1252.so"] } },
+  { exec = { cmd = "/sbin/ldconfig", args = ["-r", "${ROOTFS}"] } },
+  { exec = { cmd = "localedef", args = ["--no-archive", "-i", "en_US", "-c", "-f", "UTF-8", "-A", "/usr/share/locale/locale.alias", "${ROOTFS}/usr/lib/locale/en_US.utf8"] } },
+  { copy = [
+    { from = "/usr/lib/locale/C.utf8", to = "${ROOTFS}/usr/lib/locale/C.utf8", recursive = true, preserve_links = true },
+    { from = "/usr/share/zoneinfo", to = "${ROOTFS}/usr/share/zoneinfo", recursive = true, preserve_links = true },
+    { from = "/etc/ssl/certs/ca-certificates.crt", to = "${ROOTFS}/etc/ssl/certs/ca-certificates.crt" },
+  ] },
+  { symlink = [{ target = "/usr/share/zoneinfo/UTC", link = "${ROOTFS}/etc/localtime", force = true }] },
+  { verify = [
+    { file = "${ROOTFS}/etc/os-release" },
+    { file = "${ROOTFS}/etc/ld.so.cache" },
+    { file = "${ROOTFS}/etc/ssl/certs/ca-certificates.crt" },
+    { file = "${ROOTFS}/usr/share/zoneinfo/UTC" },
+    { file = "${ROOTFS}/var/lib/forge/installed/base-libc6.json" },
+  ] },
+]
