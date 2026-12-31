@@ -1,0 +1,15 @@
+[project]
+name = "libuuid"
+description = "util-linux libuuid library built from upstream source"
+no_cache = true
+
+[vars]
+LIBUUID_VERSION = "2.41"
+
+[[components]]
+name = "libuuid"
+ops = [
+  { source_install = { type = "archive", url = "https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v${LIBUUID_VERSION}/util-linux-${LIBUUID_VERSION}.tar.gz", version = "${LIBUUID_VERSION}", license = "BSD-3-Clause", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-all-programs", "--enable-libuuid", "--disable-static", "--disable-bash-completion", "--disable-pylibmount", "--disable-nls", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libuuid.so.1" }] } },
+]

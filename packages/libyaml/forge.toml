@@ -1,0 +1,15 @@
+[project]
+name = "libyaml"
+description = "LibYAML C parser and emitter library built from upstream source"
+no_cache = true
+
+[vars]
+LIBYAML_VERSION = "0.2.7"
+
+[[components]]
+name = "libyaml"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/yaml/libyaml/releases/download/${LIBYAML_VERSION}/yaml-${LIBYAML_VERSION}.tar.gz", version = "${LIBYAML_VERSION}", license = "MIT", strategy = "autogen", prefix = "/opt/forge",
+    flags = ["--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libyaml-0.so.2" }] } },
+]

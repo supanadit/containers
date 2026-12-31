@@ -1,0 +1,15 @@
+[project]
+name = "libssh2"
+description = "libssh2 SSH2 client library built from upstream source"
+no_cache = true
+
+[vars]
+LIBSSH2_VERSION = "1.11.1"
+
+[[components]]
+name = "libssh2"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/libssh2/libssh2/releases/download/libssh2-${LIBSSH2_VERSION}/libssh2-${LIBSSH2_VERSION}.tar.gz", version = "${LIBSSH2_VERSION}", license = "BSD-3-Clause", strategy = "cmake", prefix = "/opt/forge",
+    flags = ["-DCMAKE_INSTALL_LIBDIR=lib", "-DBUILD_SHARED_LIBS=ON", "-DCRYPTO_BACKEND=OpenSSL", "-DOPENSSL_ROOT_DIR=/opt/forge", "-DENABLE_ZLIB_COMPRESSION=ON", "-DBUILD_EXAMPLES=OFF", "-DBUILD_TESTING=OFF"],
+    verify = [{ file = "/opt/forge/lib/libssh2.so.1" }] } },
+]
