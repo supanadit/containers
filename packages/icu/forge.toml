@@ -1,0 +1,15 @@
+[project]
+name = "icu"
+description = "ICU4C Unicode and internationalization libraries built from upstream source"
+no_cache = true
+
+[vars]
+ICU_VERSION = "79.1"
+
+[[components]]
+name = "icu"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/unicode-org/icu/releases/download/release-${ICU_VERSION}/icu4c-${ICU_VERSION}-sources.tgz", version = "${ICU_VERSION}", license = "Unicode-3.0", strategy = "configure", configure_script = "icu/source/configure", prefix = "/opt/forge",
+    flags = ["--libdir=/opt/forge/lib", "--disable-samples", "--disable-tests", "--enable-shared", "--disable-static"],
+    verify = [{ file = "/opt/forge/lib/libicuuc.so.79" }, { file = "/opt/forge/lib/libicui18n.so.79" }, { file = "/opt/forge/lib/libicudata.so.79" }] } },
+]

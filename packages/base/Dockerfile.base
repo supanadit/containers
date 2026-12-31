@@ -1,7 +1,7 @@
 # Minimal FROM scratch runtime base image (glibc 2.36 + libstdc++ + ca-certificates + tzdata + locales).
 # Zero apt, zero dpkg, zero shell. Built using base-forge.
 # syntax=docker/dockerfile:1.6
-ARG BASE_FORGE_IMAGE=localhost/base-forge:1.4.0-r1
+ARG BASE_FORGE_IMAGE=localhost/base/v1/forge:1.4.0-r1
 
 FROM ${BASE_FORGE_IMAGE} AS build
 

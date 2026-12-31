@@ -1,6 +1,6 @@
 # Source-built libevent OCI package images (targets: runtime, dev). Zero apt.
 # syntax=docker/dockerfile:1.6
-ARG BASE_FORGE_IMAGE=localhost/base-forge:1.4.0-r1
+ARG BASE_FORGE_IMAGE=localhost/base/v1/forge:1.4.0-r1
 ARG OPENSSL_IMAGE=localhost/pkg-openssl:3.0.22-r1
 ARG OPENSSL_DEV_IMAGE=localhost/pkg-openssl:3.0.22-dev-r1
 

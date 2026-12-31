@@ -1,0 +1,15 @@
+[project]
+name = "libxml2"
+description = "libxml2 XML parser and toolkit built from upstream source"
+no_cache = true
+
+[vars]
+LIBXML2_VERSION = "2.15.4"
+
+[[components]]
+name = "libxml2"
+ops = [
+  { source_install = { type = "archive", url = "https://gitlab.gnome.org/GNOME/libxml2/-/archive/v${LIBXML2_VERSION}/libxml2-v${LIBXML2_VERSION}.tar.gz", version = "${LIBXML2_VERSION}", license = "MIT", strategy = "meson", prefix = "/opt/forge",
+    flags = ["-Dlibdir=lib", "-Dpython=disabled", "-Dicu=disabled", "-Dzlib=enabled", "-Dhttp=disabled", "-Ddocs=disabled"],
+    verify = [{ file = "/opt/forge/lib/libxml2.so.16" }] } },
+]

@@ -1,0 +1,15 @@
+[project]
+name = "readline"
+description = "GNU Readline line-editing library built from upstream source"
+no_cache = true
+
+[vars]
+READLINE_VERSION = "8.3"
+
+[[components]]
+name = "readline"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/readline/readline-${READLINE_VERSION}.tar.gz", version = "${READLINE_VERSION}", license = "GPL-3.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--with-curses", "--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libreadline.so.8" }] } },
+]

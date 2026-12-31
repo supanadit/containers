@@ -1,6 +1,6 @@
 # Source-built lz4 OCI package images (targets: runtime, dev). Zero apt, zero raw shell.
 # syntax=docker/dockerfile:1.6
-ARG BASE_FORGE_IMAGE=localhost/base-forge:1.4.0-r1
+ARG BASE_FORGE_IMAGE=localhost/base/v1/forge:1.4.0-r1
 
 FROM ${BASE_FORGE_IMAGE} AS build
 

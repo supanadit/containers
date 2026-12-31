@@ -1,0 +1,21 @@
+[project]
+name = "ncurses"
+description = "ncurses terminal handling library built from upstream source"
+no_cache = true
+
+[vars]
+NCURSES_VERSION = "6.6"
+
+[[components]]
+name = "ncurses"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/ncurses/ncurses-${NCURSES_VERSION}.tar.gz", version = "${NCURSES_VERSION}", license = "MIT", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--with-shared", "--without-debug", "--without-normal", "--enable-widec", "--enable-pc-files", "--with-pkg-config-libdir=/opt/forge/lib/pkgconfig", "--with-termlib", "--without-ada", "--without-tests", "--enable-overwrite", "--libdir=/opt/forge/lib"],
+    after = [
+      { symlink = [
+        { target = "libncursesw.so", link = "${FORGE_DESTDIR}/opt/forge/lib/libncurses.so", force = true },
+        { target = "libtinfow.so", link = "${FORGE_DESTDIR}/opt/forge/lib/libtinfo.so", force = true },
+      ] },
+    ],
+    verify = [{ file = "/opt/forge/lib/libncursesw.so.6" }, { file = "/opt/forge/lib/libtinfow.so.6" }] } },
+]

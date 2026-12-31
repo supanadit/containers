@@ -1,0 +1,15 @@
+[project]
+name = "curl"
+description = "curl CLI and libcurl HTTP/TLS library built from upstream source"
+no_cache = true
+
+[vars]
+CURL_VERSION = "8.24.0"
+
+[[components]]
+name = "curl"
+ops = [
+  { source_install = { type = "archive", url = "https://curl.se/download/curl-${CURL_VERSION}.tar.gz", version = "${CURL_VERSION}", license = "curl", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--with-openssl=/opt/forge", "--with-zlib=/opt/forge", "--with-zstd=/opt/forge", "--with-ca-bundle=/etc/ssl/certs/ca-certificates.crt", "--without-libpsl", "--without-libidn2", "--without-nghttp2", "--without-brotli", "--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libcurl.so.4" }, { file = "/opt/forge/bin/curl" }] } },
+]
