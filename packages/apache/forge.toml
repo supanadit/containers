@@ -1,0 +1,15 @@
+[project]
+name = "apache"
+description = "Apache HTTP Server (httpd) built from upstream source"
+no_cache = true
+
+[vars]
+APACHE_VERSION = "2.4.66"
+
+[[components]]
+name = "apache"
+ops = [
+  { source_install = { type = "archive", url = "https://archive.apache.org/dist/httpd/httpd-${APACHE_VERSION}.tar.gz", version = "${APACHE_VERSION}", license = "Apache-2.0", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--with-apr=/opt/forge", "--with-apr-util=/opt/forge", "--with-pcre=/opt/forge/bin/pcre2-config", "--with-ssl=/opt/forge", "--with-brotli=/opt/forge", "--with-z=/opt/forge", "--enable-so", "--enable-ssl", "--enable-rewrite", "--enable-brotli", "--enable-mpms-shared=all", "--enable-mods-shared=most"],
+    verify = [{ file = "/opt/forge/bin/httpd" }, { file = "/opt/forge/modules/mod_brotli.so" }, { file = "/opt/forge/modules/mod_ssl.so" }] } },
+]

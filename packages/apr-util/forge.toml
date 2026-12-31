@@ -1,0 +1,15 @@
+[project]
+name = "apr-util"
+description = "Apache Portable Runtime Utility (APR-util) library built from upstream source"
+no_cache = true
+
+[vars]
+APRUTIL_VERSION = "1.6.5"
+
+[[components]]
+name = "apr-util"
+ops = [
+  { source_install = { type = "archive", url = "https://archive.apache.org/dist/apr/apr-util-${APRUTIL_VERSION}.tar.gz", version = "${APRUTIL_VERSION}", license = "Apache-2.0", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--with-apr=/opt/forge", "--with-expat=/opt/forge", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libaprutil-1.so.0" }, { file = "/opt/forge/bin/apu-1-config" }] } },
+]

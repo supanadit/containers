@@ -1,0 +1,15 @@
+[project]
+name = "pcre2"
+description = "PCRE2 regular expression library built from upstream source"
+no_cache = true
+
+[vars]
+PCRE2_VERSION = "10.50"
+
+[[components]]
+name = "pcre2"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-${PCRE2_VERSION}/pcre2-${PCRE2_VERSION}.tar.gz", version = "${PCRE2_VERSION}", license = "BSD-3-Clause", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--enable-pcre2-16", "--enable-pcre2-32", "--enable-jit", "--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libpcre2-8.so.0" }] } },
+]

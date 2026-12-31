@@ -1,0 +1,15 @@
+[project]
+name = "brotli"
+description = "Brotli compression library and CLI built from upstream source"
+no_cache = true
+
+[vars]
+BROTLI_VERSION = "1.2.1"
+
+[[components]]
+name = "brotli"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/google/brotli/archive/refs/tags/v${BROTLI_VERSION}.tar.gz", version = "${BROTLI_VERSION}", license = "MIT", strategy = "cmake", prefix = "/opt/forge",
+    flags = ["-DCMAKE_INSTALL_LIBDIR=lib", "-DBUILD_SHARED_LIBS=ON", "-DBROTLI_DISABLE_TESTS=ON"],
+    verify = [{ file = "/opt/forge/lib/libbrotlienc.so.1" }, { file = "/opt/forge/lib/libbrotlidec.so.1" }] } },
+]

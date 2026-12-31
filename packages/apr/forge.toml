@@ -1,0 +1,15 @@
+[project]
+name = "apr"
+description = "Apache Portable Runtime (APR) library built from upstream source"
+no_cache = true
+
+[vars]
+APR_VERSION = "1.7.6"
+
+[[components]]
+name = "apr"
+ops = [
+  { source_install = { type = "archive", url = "https://archive.apache.org/dist/apr/apr-${APR_VERSION}.tar.gz", version = "${APR_VERSION}", license = "Apache-2.0", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libapr-1.so.0" }, { file = "/opt/forge/bin/apr-1-config" }] } },
+]

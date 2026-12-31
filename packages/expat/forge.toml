@@ -1,0 +1,16 @@
+[project]
+name = "expat"
+description = "Expat XML parser library built from upstream source"
+no_cache = true
+
+[vars]
+EXPAT_VERSION = "2.11.0"
+EXPAT_TAG = "R_2_11_0"
+
+[[components]]
+name = "expat"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/libexpat/libexpat/releases/download/${EXPAT_TAG}/expat-${EXPAT_VERSION}.tar.gz", version = "${EXPAT_VERSION}", license = "MIT", strategy = "cmake", prefix = "/opt/forge",
+    flags = ["-DCMAKE_INSTALL_LIBDIR=lib", "-DEXPAT_SHARED_LIBS=ON", "-DEXPAT_BUILD_DOCS=OFF", "-DEXPAT_BUILD_EXAMPLES=OFF", "-DEXPAT_BUILD_TESTS=OFF", "-DEXPAT_BUILD_TOOLS=OFF"],
+    verify = [{ file = "/opt/forge/lib/libexpat.so.1" }] } },
+]
