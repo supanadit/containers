@@ -25,6 +25,7 @@ jobs:
       owner: ${{ steps.meta.outputs.owner }}
       version_arg: ${{ steps.meta.outputs.version_arg }}
       platforms: ${{ steps.meta.outputs.platforms }}
+      platforms_json: ${{ steps.meta.outputs.platforms_json }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -137,7 +138,9 @@ jobs:
           fi
 
           PLATFORMS="$(python3 -c 'import os,sys,tomllib; abi=sys.argv[1]; d=tomllib.load(open("packages/base/abis.toml","rb")) if os.path.exists("packages/base/abis.toml") else {}; print(",".join(d.get(abi,{}).get("platforms") or ["linux/amd64","linux/arm64"]))' "$ABI")"
+          PLATFORMS_JSON="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1].split(",")))' "$PLATFORMS")"
           echo "platforms=${PLATFORMS}" >> "$GITHUB_OUTPUT"
+          echo "platforms_json=${PLATFORMS_JSON}" >> "$GITHUB_OUTPUT"
 
           if [ ! -f "$DOCKERFILE" ]; then
             echo "Dockerfile not found for tag $TAG: $DOCKERFILE" >&2
@@ -147,10 +150,15 @@ jobs:
   build-base:
     if: needs.parse.outputs.kind == 'single'
     needs: parse
-    runs-on: ubuntu-latest
+    # One job per platform so linux/arm64 builds natively instead of under QEMU.
+    # ARM_RUNNER can be overridden as a repo variable without editing this file.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && (vars.ARM_RUNNER || 'ubuntu-24.04-arm') || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.parse.outputs.platforms_json) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -162,11 +170,13 @@ jobs:
         with:
           context: ${{ needs.parse.outputs.context }}
           file: ${{ needs.parse.outputs.dockerfile }}
-          platforms: ${{ needs.parse.outputs.platforms }}
+          platforms: ${{ matrix.platform }}
           push: true
           tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.tag }}
-          cache-from: type=gha,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}
-          cache-to: type=gha,mode=max,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}
+          # Cache is scoped per platform: sharing one scope lets the two arches
+          # evict each other's layers.
+          cache-from: type=gha,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}-${{ matrix.platform }}
           build-args: |
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
@@ -205,80 +215,95 @@ jobs:
   build-pkg:
     if: needs.parse.outputs.kind == 'pkg'
     needs: parse
-    runs-on: ubuntu-latest
+    # One job per platform: linux/arm64 compiles natively on an ARM runner instead
+    # of under QEMU, which was 10-15x slower for C/C++ (cmake, gettext, git).
+    # runtime -> dev stay sequential inside the job so dev reuses runtime's cache.
+    # ARM_RUNNER can be overridden as a repo variable without editing this file.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && (vars.ARM_RUNNER || 'ubuntu-24.04-arm') || 'ubuntu-latest' }}
     strategy:
-      # Run runtime then dev sequentially so dev reuses the cached build stage.
-      max-parallel: 1
+      fail-fast: false
       matrix:
-        target: [runtime, dev]
+        platform: ${{ fromJSON(needs.parse.outputs.platforms_json) }}
+    env:
+      # Shared build args, single source of truth so runtime and dev cannot drift.
+      PKG_ARGS: |
+        BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r1
+        BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.4.0-r2
+        OPENSSL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-r1
+        OPENSSL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-dev-r1
+        ZLIB_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zlib:1.3.1-r1
+        ZLIB_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zlib:1.3.1-dev-r1
+        ZSTD_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zstd:1.5.7-r1
+        ZSTD_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zstd:1.5.7-dev-r1
+        BZIP2_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/bzip2:1.0.8-r1
+        BZIP2_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/bzip2:1.0.8-dev-r1
+        CURL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/curl:8.24.0-r1
+        CURL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/curl:8.24.0-dev-r1
+        NCURSES_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ncurses:6.6-r1
+        NCURSES_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ncurses:6.6-dev-r1
+        READLINE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/readline:8.3-r1
+        READLINE_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/readline:8.3-dev-r1
+        LIBFFI_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libffi:3.8.3-r1
+        LIBFFI_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libffi:3.8.3-dev-r1
+        LIBUUID_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libuuid:2.41-r1
+        LIBUUID_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libuuid:2.41-dev-r1
+        SQLITE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/sqlite:3.55.0-r1
+        SQLITE_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/sqlite:3.55.0-dev-r1
+        EXPAT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/expat:2.11.0-r1
+        EXPAT_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/expat:2.11.0-dev-r1
+        PCRE2_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/pcre2:10.50-r1
+        PCRE2_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/pcre2:10.50-dev-r1
+        BROTLI_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/brotli:1.2.1-r1
+        BROTLI_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/brotli:1.2.1-dev-r1
+        APR_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr:1.7.6-r1
+        APR_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr:1.7.6-dev-r1
+        APRUTIL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr-util:1.6.5-r1
+        APRUTIL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr-util:1.6.5-dev-r1
+        M4_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/m4:1.4.21-r1
+        PKGCONF_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/pkgconf:3.0.11-r1
+        PERL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/perl:5.42.3-r1
+        AUTOCONF_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/autoconf:2.73-r1
+        CMAKE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/cmake:4.5.2-r1
+        PYTHON_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/python:3.13.18-r1
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Compute image tag
-        id: tag
-        run: |
-          if [ "${{ matrix.target }}" = "dev" ]; then
-            echo "tag=${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-dev-${{ needs.parse.outputs.revision }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-${{ needs.parse.outputs.revision }}" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build and push package target
+      - name: Build and push runtime target
         uses: docker/build-push-action@v6
         with:
           context: ${{ needs.parse.outputs.context }}
           file: ${{ needs.parse.outputs.dockerfile }}
-          target: ${{ matrix.target }}
-          platforms: ${{ needs.parse.outputs.platforms }}
+          target: runtime
+          platforms: ${{ matrix.platform }}
           push: true
-          tags: ${{ steps.tag.outputs.tag }}
-          cache-from: type=gha,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}
-          cache-to: type=gha,mode=max,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}
+          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-${{ needs.parse.outputs.revision }}
+          cache-from: type=gha,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
           build-args: |
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
             ABI=${{ needs.parse.outputs.abi }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
-            BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r1
-            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.4.0-r2
-            OPENSSL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-r1
-            OPENSSL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-dev-r1
-            ZLIB_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zlib:1.3.1-r1
-            ZLIB_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zlib:1.3.1-dev-r1
-            ZSTD_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zstd:1.5.7-r1
-            ZSTD_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zstd:1.5.7-dev-r1
-            BZIP2_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/bzip2:1.0.8-r1
-            BZIP2_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/bzip2:1.0.8-dev-r1
-            CURL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/curl:8.24.0-r1
-            CURL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/curl:8.24.0-dev-r1
-            NCURSES_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ncurses:6.6-r1
-            NCURSES_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ncurses:6.6-dev-r1
-            READLINE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/readline:8.3-r1
-            READLINE_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/readline:8.3-dev-r1
-            LIBFFI_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libffi:3.8.3-r1
-            LIBFFI_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libffi:3.8.3-dev-r1
-            LIBUUID_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libuuid:2.41-r1
-            LIBUUID_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libuuid:2.41-dev-r1
-            SQLITE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/sqlite:3.55.0-r1
-            SQLITE_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/sqlite:3.55.0-dev-r1
-            EXPAT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/expat:2.11.0-r1
-            EXPAT_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/expat:2.11.0-dev-r1
-            PCRE2_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/pcre2:10.50-r1
-            PCRE2_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/pcre2:10.50-dev-r1
-            BROTLI_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/brotli:1.2.1-r1
-            BROTLI_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/brotli:1.2.1-dev-r1
-            APR_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr:1.7.6-r1
-            APR_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr:1.7.6-dev-r1
-            APRUTIL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr-util:1.6.5-r1
-            APRUTIL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/apr-util:1.6.5-dev-r1
-            M4_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/m4:1.4.21-r1
-            PKGCONF_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/pkgconf:3.0.11-r1
-            PERL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/perl:5.42.3-r1
-            AUTOCONF_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/autoconf:2.73-r1
-            CMAKE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/cmake:4.5.2-r1
-            PYTHON_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/python:3.13.18-r1
+            ${{ env.PKG_ARGS }}
+      - name: Build and push dev target
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ needs.parse.outputs.context }}
+          file: ${{ needs.parse.outputs.dockerfile }}
+          target: dev
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-dev-${{ needs.parse.outputs.revision }}
+          cache-from: type=gha,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
+          build-args: |
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+            VCS_REF=${{ github.sha }}
+            ABI=${{ needs.parse.outputs.abi }}
+            ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
+            ${{ env.PKG_ARGS }}
