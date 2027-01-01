@@ -12,6 +12,10 @@ ARG LIBFFI_IMAGE=localhost/pkg-libffi:3.8.3-r1
 ARG LIBUUID_IMAGE=localhost/pkg-libuuid:2.41-r1
 ARG EXPAT_IMAGE=localhost/pkg-expat:2.11.0-r1
 
+# Meson is a pure build tool: runtime and dev are the same payload.
+# Without --no-dev, forge's isDevPath() sends any path segment named "cmake"
+# to the dev tree, which strips mesonbuild/cmake/ and breaks every project
+# that resolves dependencies (ModuleNotFoundError: mesonbuild.cmake).
 FROM ${PYTHON_IMAGE} AS dep-python
 FROM ${OPENSSL_IMAGE} AS dep-openssl
 FROM ${ZLIB_IMAGE} AS dep-zlib
@@ -45,6 +49,7 @@ RUN /sbin/ldconfig
 COPY forge.toml /opt/forge.toml
 
 RUN forge pack --verbose \
+    --no-dev \
     --out /pkg \
     --version "${MESON_VERSION}" \
     --arch "${TARGETARCH}" \
