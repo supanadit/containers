@@ -11,6 +11,7 @@ ARG ABI=v1
 COPY forge.toml /opt/forge.toml
 
 RUN forge pack --verbose \
+    --no-dev \
     --out /pkg \
     --version "${GETTEXT_VERSION}" \
     --arch "${TARGETARCH}" \

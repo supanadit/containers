@@ -22,6 +22,7 @@ RUN /sbin/ldconfig
 COPY forge.toml /opt/forge.toml
 
 RUN forge pack --verbose \
+    --no-dev \
     --out /pkg \
     --version "${LIBTOOL_VERSION}" \
     --arch "${TARGETARCH}" \
