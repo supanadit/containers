@@ -1,0 +1,14 @@
+[project]
+name = "autoconf"
+description = "GNU Autoconf built from upstream source"
+no_cache = true
+
+[vars]
+AUTOCONF_VERSION = "2.73"
+
+[[components]]
+name = "autoconf"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/autoconf/autoconf-${AUTOCONF_VERSION}.tar.gz", version = "${AUTOCONF_VERSION}", license = "GPL-3.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    verify = [{ file = "/opt/forge/bin/autoconf" }, { file = "/opt/forge/bin/autoreconf" }] } },
+]

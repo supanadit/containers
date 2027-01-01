@@ -1,0 +1,18 @@
+[project]
+name = "pkgconf"
+description = "pkgconf (pkg-config compatible) tool and library built from upstream source"
+no_cache = true
+
+[vars]
+PKGCONF_VERSION = "3.0.11"
+
+[[components]]
+name = "pkgconf"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/pkgconf/pkgconf/releases/download/pkgconf-${PKGCONF_VERSION}/pkgconf-${PKGCONF_VERSION}.tar.gz", version = "${PKGCONF_VERSION}", license = "ISC", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-static", "--libdir=/opt/forge/lib", "--with-pkg-config-dir=/opt/forge/lib/pkgconfig:/opt/forge/share/pkgconfig"],
+    after = [
+      { symlink = [{ target = "pkgconf", link = "${FORGE_DESTDIR}/opt/forge/bin/pkg-config", force = true }] },
+    ],
+    verify = [{ file = "/opt/forge/bin/pkgconf" }, { file = "/opt/forge/bin/pkg-config" }] } },
+]

@@ -1,0 +1,15 @@
+[project]
+name = "cmake"
+description = "CMake build system generator built from upstream source"
+no_cache = true
+
+[vars]
+CMAKE_VERSION = "4.5.2"
+
+[[components]]
+name = "cmake"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz", version = "${CMAKE_VERSION}", license = "BSD-3-Clause", strategy = "configure", configure_script = "bootstrap", prefix = "/opt/forge",
+    flags = ["--parallel=4", "--no-qt-gui", "--", "-DCMAKE_USE_OPENSSL=ON", "-DOPENSSL_ROOT_DIR=/opt/forge"],
+    verify = [{ file = "/opt/forge/bin/cmake" }] } },
+]

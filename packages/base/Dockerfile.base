@@ -6,9 +6,10 @@ ARG BASE_FORGE_IMAGE=localhost/base/v1/forge:1.4.0-r1
 FROM ${BASE_FORGE_IMAGE} AS build
 
 ARG ABI=v1
+ARG TARGETARCH=amd64
 
 COPY forge.toml /opt/forge.toml
-RUN forge build --verbose --var ABI=${ABI} /opt/forge.toml
+RUN forge build --verbose --var ABI=${ABI} --var TARGETARCH=${TARGETARCH} /opt/forge.toml
 
 FROM scratch AS runtime
 

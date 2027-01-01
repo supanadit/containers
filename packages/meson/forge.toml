@@ -1,0 +1,17 @@
+[project]
+name = "meson"
+description = "Meson build system built from upstream source"
+no_cache = true
+
+[vars]
+MESON_VERSION = "1.13.1"
+
+[[components]]
+name = "meson"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/mesonbuild/meson/releases/download/${MESON_VERSION}/meson-${MESON_VERSION}.tar.gz", version = "${MESON_VERSION}", license = "Apache-2.0", strategy = "none",
+    after = [
+      { exec = { cmd = "/opt/forge/bin/python3", args = ["-m", "pip", "install", "--no-deps", "--no-compile", "--prefix=${FORGE_DESTDIR}/opt/forge", "./meson-${MESON_VERSION}"] } },
+    ],
+    verify = [{ file = "/opt/forge/bin/meson" }] } },
+]

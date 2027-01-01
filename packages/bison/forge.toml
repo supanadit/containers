@@ -1,0 +1,15 @@
+[project]
+name = "bison"
+description = "GNU Bison parser generator built from upstream source"
+no_cache = true
+
+[vars]
+BISON_VERSION = "3.8.2"
+
+[[components]]
+name = "bison"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/bison/bison-${BISON_VERSION}.tar.gz", version = "${BISON_VERSION}", license = "GPL-3.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-nls"],
+    verify = [{ file = "/opt/forge/bin/bison" }] } },
+]

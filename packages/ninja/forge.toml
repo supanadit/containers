@@ -1,0 +1,15 @@
+[project]
+name = "ninja"
+description = "Ninja fast build system built from upstream source"
+no_cache = true
+
+[vars]
+NINJA_VERSION = "1.13.2"
+
+[[components]]
+name = "ninja"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz", version = "${NINJA_VERSION}", license = "Apache-2.0", strategy = "cmake", prefix = "/opt/forge",
+    flags = ["-DBUILD_TESTING=OFF"],
+    verify = [{ file = "/opt/forge/bin/ninja" }] } },
+]

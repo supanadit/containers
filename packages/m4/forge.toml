@@ -1,0 +1,15 @@
+[project]
+name = "m4"
+description = "GNU M4 macro processor built from upstream source"
+no_cache = true
+
+[vars]
+M4_VERSION = "1.4.21"
+
+[[components]]
+name = "m4"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/m4/m4-${M4_VERSION}.tar.gz", version = "${M4_VERSION}", license = "GPL-3.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-nls"],
+    verify = [{ file = "/opt/forge/bin/m4" }] } },
+]

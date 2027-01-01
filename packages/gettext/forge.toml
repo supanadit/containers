@@ -1,0 +1,15 @@
+[project]
+name = "gettext"
+description = "GNU gettext runtime tools (envsubst, msgfmt) built from upstream source"
+no_cache = true
+
+[vars]
+GETTEXT_VERSION = "1.0"
+
+[[components]]
+name = "gettext"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/gettext/gettext-${GETTEXT_VERSION}.tar.gz", version = "${GETTEXT_VERSION}", license = "GPL-3.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-java", "--disable-csharp", "--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/bin/envsubst" }, { file = "/opt/forge/bin/msgfmt" }] } },
+]

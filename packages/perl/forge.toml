@@ -1,0 +1,15 @@
+[project]
+name = "perl"
+description = "Perl interpreter built from upstream source"
+no_cache = true
+
+[vars]
+PERL_VERSION = "5.42.3"
+
+[[components]]
+name = "perl"
+ops = [
+  { source_install = { type = "archive", url = "https://www.cpan.org/src/5.0/perl-${PERL_VERSION}.tar.gz", version = "${PERL_VERSION}", license = "Artistic-1.0-Perl", strategy = "configure", configure_script = "Configure",
+    flags = ["-des", "-Dprefix=/opt/forge", "-Duseshrplib", "-Dusethreads"],
+    verify = [{ file = "/opt/forge/bin/perl" }] } },
+]

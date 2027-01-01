@@ -1,0 +1,15 @@
+[project]
+name = "flex"
+description = "Flex lexical analyzer generator built from upstream source"
+no_cache = true
+
+[vars]
+FLEX_VERSION = "2.6.4"
+
+[[components]]
+name = "flex"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/westes/flex/releases/download/v${FLEX_VERSION}/flex-${FLEX_VERSION}.tar.gz", version = "${FLEX_VERSION}", license = "BSD-2-Clause", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-nls", "--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/bin/flex" }] } },
+]

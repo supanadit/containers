@@ -1,0 +1,53 @@
+# adam — minimal ancestor bootstrap image: ONLY gcc, g++, make, libc6-dev, and the
+# checksum-verified forge binary. Zero dpkg-dev, perl, ca-certificates, tzdata,
+# locales, curl, git, python, bison, flex, cmake, meson, ninja, or autotools.
+# syntax=docker/dockerfile:1.6
+FROM debian:bookworm AS fetch-forge
+
+ARG FORGE_VERSION=1.5.0
+ARG TARGETARCH=amd64
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && cd /tmp \
+    && curl -fsSL "https://github.com/supanadit/forge/releases/download/${FORGE_VERSION}/forge-${FORGE_VERSION}-linux-${TARGETARCH}" -o "forge-${FORGE_VERSION}-linux-${TARGETARCH}" \
+    && curl -fsSL "https://github.com/supanadit/forge/releases/download/${FORGE_VERSION}/forge-${FORGE_VERSION}-linux-${TARGETARCH}.sha256" -o forge.sha256 \
+    && sha256sum -c forge.sha256 \
+    && install -m 0755 "forge-${FORGE_VERSION}-linux-${TARGETARCH}" /forge \
+    && rm -rf /var/lib/apt/lists/* forge.sha256
+
+FROM debian:bookworm AS adam
+
+ARG BUILD_DATE
+ARG VCS_REF
+ARG ABI=v1
+ARG TARGETARCH=amd64
+
+LABEL org.opencontainers.image.created=${BUILD_DATE} \
+    org.opencontainers.image.revision=${VCS_REF} \
+    org.opencontainers.image.title="base-adam" \
+    org.opencontainers.image.description="Minimal glibc 2.36 / gcc 12 adam bootstrap (gcc, g++, make, libc6-dev) with forge" \
+    org.opencontainers.image.authors="Supan Adit Pratama <email@supanadit.com>" \
+    org.opencontainers.image.source=https://github.com/supanadit/containers
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    FORGE_ABI="v1" \
+    FORGE_PREFIX="/opt/forge" \
+    PATH="/opt/forge/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    PKG_CONFIG_PATH="/opt/forge/lib/pkgconfig:/opt/forge/share/pkgconfig" \
+    CPPFLAGS="-I/opt/forge/include" \
+    LDFLAGS="-L/opt/forge/lib -Wl,-rpath,/opt/forge/lib" \
+    SSL_CERT_FILE="/etc/ssl/certs/ca-certificates.crt"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        gcc \
+        g++ \
+        make \
+        libc6-dev \
+    && mkdir -p /opt/forge/bin /opt/forge/lib /opt/forge/include /var/lib/forge/installed /etc/ssl/certs \
+    && echo "/opt/forge/lib" > /etc/ld.so.conf.d/forge.conf \
+    && /sbin/ldconfig \
+    && printf '{\n  "abi": "%s",\n  "arch": "%s",\n  "libc": "glibc",\n  "libc_version": "2.36",\n  "max_glibcxx": "GLIBCXX_3.4.30",\n  "max_cxxabi": "CXXABI_1.3.13",\n  "compiler": "gcc 12",\n  "system_sonames": ["libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1", "libresolv.so.2", "libgcc_s.so.1", "libstdc++.so.6"]\n}\n' "${ABI}" "${TARGETARCH}" > /var/lib/forge/abi.json \
+    && rm -rf /var/lib/apt/lists/*
+
+ADD --chmod=0644 https://curl.se/ca/cacert.pem /etc/ssl/certs/ca-certificates.crt
+COPY --from=fetch-forge /forge /usr/local/bin/forge

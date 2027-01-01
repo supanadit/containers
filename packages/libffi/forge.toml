@@ -1,0 +1,15 @@
+[project]
+name = "libffi"
+description = "libffi portable foreign function interface library built from upstream source"
+no_cache = true
+
+[vars]
+LIBFFI_VERSION = "3.8.3"
+
+[[components]]
+name = "libffi"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/libffi/libffi/releases/download/v${LIBFFI_VERSION}/libffi-${LIBFFI_VERSION}.tar.gz", version = "${LIBFFI_VERSION}", license = "MIT", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/lib/libffi.so.8" }] } },
+]

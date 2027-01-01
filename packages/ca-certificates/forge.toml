@@ -1,0 +1,15 @@
+[project]
+name = "ca-certificates"
+description = "Mozilla root CA certificate bundle (cacert.pem) packaged without apt"
+no_cache = true
+
+[vars]
+CACERT_VERSION = "2026-12-01"
+
+[[components]]
+name = "ca-certificates"
+ops = [
+  { mkdir = [{ path = "${FORGE_DESTDIR}/etc/ssl/certs", mode = "0755" }] },
+  { copy = [{ from = "/tmp/cacert.pem", to = "${FORGE_DESTDIR}/etc/ssl/certs/ca-certificates.crt", mode = "0644" }] },
+  { verify = [{ file = "${FORGE_DESTDIR}/etc/ssl/certs/ca-certificates.crt" }] },
+]

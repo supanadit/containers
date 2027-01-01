@@ -35,6 +35,7 @@ ops = [
     { path = "${ROOTFS}/etc/ld.so.conf", content = "include /etc/ld.so.conf.d/*.conf\n" },
     { path = "${ROOTFS}/etc/ld.so.conf.d/forge.conf", content = "/opt/forge/lib\n" },
     { path = "${ROOTFS}/etc/timezone", content = "UTC\n" },
+    { path = "${ROOTFS}/var/lib/forge/abi.json", content = "{\n  \"abi\": \"${ABI}\",\n  \"arch\": \"${TARGETARCH}\",\n  \"libc\": \"glibc\",\n  \"libc_version\": \"2.36\",\n  \"max_glibcxx\": \"GLIBCXX_3.4.30\",\n  \"max_cxxabi\": \"CXXABI_1.3.13\",\n  \"compiler\": \"gcc 12\",\n  \"system_sonames\": [\"libc.so.6\", \"libm.so.6\", \"libpthread.so.0\", \"libdl.so.2\", \"librt.so.1\", \"libresolv.so.2\", \"libgcc_s.so.1\", \"libstdc++.so.6\"]\n}\n" },
   ] },
 ]
 

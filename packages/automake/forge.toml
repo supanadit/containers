@@ -1,0 +1,14 @@
+[project]
+name = "automake"
+description = "GNU Automake built from upstream source"
+no_cache = true
+
+[vars]
+AUTOMAKE_VERSION = "1.20"
+
+[[components]]
+name = "automake"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/automake/automake-${AUTOMAKE_VERSION}.tar.gz", version = "${AUTOMAKE_VERSION}", license = "GPL-2.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    verify = [{ file = "/opt/forge/bin/automake" }, { file = "/opt/forge/bin/aclocal" }] } },
+]

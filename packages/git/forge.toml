@@ -1,0 +1,15 @@
+[project]
+name = "git"
+description = "Git SCM built from upstream source"
+no_cache = true
+
+[vars]
+GIT_VERSION = "2.98.0"
+
+[[components]]
+name = "git"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/git/git/archive/refs/tags/v${GIT_VERSION}.tar.gz", version = "${GIT_VERSION}", license = "GPL-2.0-only", strategy = "make",
+    flags = ["prefix=/opt/forge", "NO_RUST=1", "INSTALL_SYMLINKS=YesPlease", "NO_GETTEXT=YesPlease", "NO_TCLTK=YesPlease", "NO_PERL=YesPlease", "NO_PYTHON=YesPlease", "CURLDIR=/opt/forge", "OPENSSLDIR=/opt/forge", "ZLIB_PATH=/opt/forge", "EXPATDIR=/opt/forge"],
+    verify = [{ file = "/opt/forge/bin/git" }] } },
+]

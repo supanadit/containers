@@ -1,56 +1,99 @@
-# Build-time base image with pinned Debian Bookworm toolchain (glibc 2.36 / gcc 12) + forge.
-# Never shipped to end users — used as `FROM ... AS setup` for packages/* and docker/*.
+# Self-hosted build-time base image: `adam` (gcc/g++/make/libc6-dev + forge)
+# layered with 100% self-built pkg/* tools and libraries. Zero apt!
 # syntax=docker/dockerfile:1.6
-FROM debian:bookworm AS base
+ARG BASE_ADAM_IMAGE=localhost/base/v1/adam:r1
 
-ARG FORGE_VERSION=1.4.0
-ARG TARGETARCH=amd64
+ARG CA_CERTIFICATES_IMAGE=localhost/pkg-ca-certificates:2026-12-01-r1
+ARG ZLIB_IMAGE=localhost/pkg-zlib:1.3.1-r1
+ARG ZSTD_IMAGE=localhost/pkg-zstd:1.5.7-r1
+ARG BZIP2_IMAGE=localhost/pkg-bzip2:1.0.8-r1
+ARG OPENSSL_IMAGE=localhost/pkg-openssl:3.0.22-r1
+ARG EXPAT_IMAGE=localhost/pkg-expat:2.11.0-r1
+ARG CURL_IMAGE=localhost/pkg-curl:8.24.0-r1
+ARG NCURSES_IMAGE=localhost/pkg-ncurses:6.6-r1
+ARG READLINE_IMAGE=localhost/pkg-readline:8.3-r1
+ARG LIBFFI_IMAGE=localhost/pkg-libffi:3.8.3-r1
+ARG LIBUUID_IMAGE=localhost/pkg-libuuid:2.41-r1
+ARG SQLITE_IMAGE=localhost/pkg-sqlite:3.55.0-r1
+ARG M4_IMAGE=localhost/pkg-m4:1.4.21-r1
+ARG PKGCONF_IMAGE=localhost/pkg-pkgconf:3.0.11-r1
+ARG BISON_IMAGE=localhost/pkg-bison:3.8.2-r1
+ARG FLEX_IMAGE=localhost/pkg-flex:2.6.4-r1
+ARG PERL_IMAGE=localhost/pkg-perl:5.42.3-r1
+ARG GETTEXT_IMAGE=localhost/pkg-gettext:1.0-r1
+ARG AUTOCONF_IMAGE=localhost/pkg-autoconf:2.73-r1
+ARG AUTOMAKE_IMAGE=localhost/pkg-automake:1.20-r1
+ARG LIBTOOL_IMAGE=localhost/pkg-libtool:2.6.2-r1
+ARG CMAKE_IMAGE=localhost/pkg-cmake:4.5.2-r1
+ARG NINJA_IMAGE=localhost/pkg-ninja:1.13.2-r1
+ARG GIT_IMAGE=localhost/pkg-git:2.98.0-r1
+ARG PYTHON_IMAGE=localhost/pkg-python:3.13.18-r1
+ARG MESON_IMAGE=localhost/pkg-meson:1.13.1-r1
+
+FROM ${CA_CERTIFICATES_IMAGE} AS pkg-ca-certificates
+FROM ${ZLIB_IMAGE} AS pkg-zlib
+FROM ${ZSTD_IMAGE} AS pkg-zstd
+FROM ${BZIP2_IMAGE} AS pkg-bzip2
+FROM ${OPENSSL_IMAGE} AS pkg-openssl
+FROM ${EXPAT_IMAGE} AS pkg-expat
+FROM ${CURL_IMAGE} AS pkg-curl
+FROM ${NCURSES_IMAGE} AS pkg-ncurses
+FROM ${READLINE_IMAGE} AS pkg-readline
+FROM ${LIBFFI_IMAGE} AS pkg-libffi
+FROM ${LIBUUID_IMAGE} AS pkg-libuuid
+FROM ${SQLITE_IMAGE} AS pkg-sqlite
+FROM ${M4_IMAGE} AS pkg-m4
+FROM ${PKGCONF_IMAGE} AS pkg-pkgconf
+FROM ${BISON_IMAGE} AS pkg-bison
+FROM ${FLEX_IMAGE} AS pkg-flex
+FROM ${PERL_IMAGE} AS pkg-perl
+FROM ${GETTEXT_IMAGE} AS pkg-gettext
+FROM ${AUTOCONF_IMAGE} AS pkg-autoconf
+FROM ${AUTOMAKE_IMAGE} AS pkg-automake
+FROM ${LIBTOOL_IMAGE} AS pkg-libtool
+FROM ${CMAKE_IMAGE} AS pkg-cmake
+FROM ${NINJA_IMAGE} AS pkg-ninja
+FROM ${GIT_IMAGE} AS pkg-git
+FROM ${PYTHON_IMAGE} AS pkg-python
+FROM ${MESON_IMAGE} AS pkg-meson
+
+FROM ${BASE_ADAM_IMAGE} AS base
+
 ARG BUILD_DATE
 ARG VCS_REF
 
 LABEL org.opencontainers.image.created=${BUILD_DATE} \
     org.opencontainers.image.revision=${VCS_REF} \
     org.opencontainers.image.title="base-forge" \
-    org.opencontainers.image.description="Pinned glibc 2.36 / gcc 12 build toolchain with forge" \
+    org.opencontainers.image.description="Self-hosted build toolchain on adam (zero apt tools)" \
     org.opencontainers.image.authors="Supan Adit Pratama <email@supanadit.com>" \
     org.opencontainers.image.source=https://github.com/supanadit/containers
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    FORGE_ABI="v1" \
-    FORGE_PREFIX="/opt/forge" \
-    PATH="/opt/forge/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-    PKG_CONFIG_PATH="/opt/forge/lib/pkgconfig:/opt/forge/share/pkgconfig" \
-    CPPFLAGS="-I/opt/forge/include" \
-    LDFLAGS="-L/opt/forge/lib -Wl,-rpath,/opt/forge/lib"
+COPY --from=pkg-ca-certificates /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=pkg-zlib /opt/forge/ /opt/forge/
+COPY --from=pkg-zstd /opt/forge/ /opt/forge/
+COPY --from=pkg-bzip2 /opt/forge/ /opt/forge/
+COPY --from=pkg-openssl /opt/forge/ /opt/forge/
+COPY --from=pkg-expat /opt/forge/ /opt/forge/
+COPY --from=pkg-curl /opt/forge/ /opt/forge/
+COPY --from=pkg-ncurses /opt/forge/ /opt/forge/
+COPY --from=pkg-readline /opt/forge/ /opt/forge/
+COPY --from=pkg-libffi /opt/forge/ /opt/forge/
+COPY --from=pkg-libuuid /opt/forge/ /opt/forge/
+COPY --from=pkg-sqlite /opt/forge/ /opt/forge/
+COPY --from=pkg-m4 /opt/forge/ /opt/forge/
+COPY --from=pkg-pkgconf /opt/forge/ /opt/forge/
+COPY --from=pkg-bison /opt/forge/ /opt/forge/
+COPY --from=pkg-flex /opt/forge/ /opt/forge/
+COPY --from=pkg-perl /opt/forge/ /opt/forge/
+COPY --from=pkg-gettext /opt/forge/ /opt/forge/
+COPY --from=pkg-autoconf /opt/forge/ /opt/forge/
+COPY --from=pkg-automake /opt/forge/ /opt/forge/
+COPY --from=pkg-libtool /opt/forge/ /opt/forge/
+COPY --from=pkg-cmake /opt/forge/ /opt/forge/
+COPY --from=pkg-ninja /opt/forge/ /opt/forge/
+COPY --from=pkg-git /opt/forge/ /opt/forge/
+COPY --from=pkg-python /opt/forge/ /opt/forge/
+COPY --from=pkg-meson /opt/forge/ /opt/forge/
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential \
-        bison \
-        flex \
-        gettext-base \
-        python3-yaml \
-        pkg-config \
-        autoconf \
-        automake \
-        libtool \
-        cmake \
-        meson \
-        ninja-build \
-        git \
-        curl \
-        ca-certificates \
-        file \
-        locales \
-        tzdata \
-    && mkdir -p /opt/forge/bin /opt/forge/lib /opt/forge/include /var/lib/forge/installed \
-    && echo "/opt/forge/lib" > /etc/ld.so.conf.d/forge.conf \
-    && /sbin/ldconfig \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN cd /tmp \
-    && curl -fsSL "https://github.com/supanadit/forge/releases/download/${FORGE_VERSION}/forge-${FORGE_VERSION}-linux-${TARGETARCH}" -o "forge-${FORGE_VERSION}-linux-${TARGETARCH}" \
-    && curl -fsSL "https://github.com/supanadit/forge/releases/download/${FORGE_VERSION}/forge-${FORGE_VERSION}-linux-${TARGETARCH}.sha256" -o forge.sha256 \
-    && sha256sum -c forge.sha256 \
-    && mv "forge-${FORGE_VERSION}-linux-${TARGETARCH}" /usr/local/bin/forge \
-    && chmod 0755 /usr/local/bin/forge \
-    && rm -f forge.sha256
+RUN /sbin/ldconfig

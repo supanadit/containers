@@ -1,0 +1,15 @@
+[project]
+name = "python"
+description = "CPython interpreter built from upstream source with SSL, SQLite, readline, zlib, bz2, libffi"
+no_cache = true
+
+[vars]
+PYTHON_VERSION = "3.13.18"
+
+[[components]]
+name = "python"
+ops = [
+  { source_install = { type = "archive", url = "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tgz", version = "${PYTHON_VERSION}", license = "PSF-2.0", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--enable-shared", "--with-openssl=/opt/forge", "--with-system-ffi", "--with-ensurepip=install", "--disable-test-modules", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/bin/python3" }, { file = "/opt/forge/bin/pip3" }] } },
+]

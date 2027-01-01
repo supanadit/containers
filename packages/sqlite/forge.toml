@@ -1,0 +1,17 @@
+[project]
+name = "sqlite"
+description = "SQLite embedded SQL database library and CLI built from upstream source"
+no_cache = true
+
+[vars]
+SQLITE_VERSION = "3.55.0"
+SQLITE_YEAR = "2026"
+SQLITE_CODE = "3550000"
+
+[[components]]
+name = "sqlite"
+ops = [
+  { source_install = { type = "archive", url = "https://www.sqlite.org/${SQLITE_YEAR}/sqlite-autoconf-${SQLITE_CODE}.tar.gz", version = "${SQLITE_VERSION}", license = "blessing", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-static", "--libdir=/opt/forge/lib", "--enable-fts5"],
+    verify = [{ file = "/opt/forge/lib/libsqlite3.so" }, { file = "/opt/forge/bin/sqlite3" }] } },
+]

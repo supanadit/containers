@@ -1,0 +1,13 @@
+# Declarative ABI registry for base/<abi>/* and pkg/<abi>/* images.
+# Add a new table here when introducing an older glibc (e.g. PHP 4/5.6/7.4),
+# a newer glibc, or a musl toolchain.
+
+[v1]
+libc = "glibc"
+libc_version = "2.36"
+max_glibcxx = "GLIBCXX_3.4.30"
+max_cxxabi = "CXXABI_1.3.13"
+compiler = "gcc 12"
+compat_abis = []
+platforms = ["linux/amd64", "linux/arm64"]
+system_sonames = ["libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1", "libresolv.so.2", "libgcc_s.so.1", "libstdc++.so.6"]

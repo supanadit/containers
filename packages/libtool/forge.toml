@@ -1,0 +1,15 @@
+[project]
+name = "libtool"
+description = "GNU Libtool built from upstream source"
+no_cache = true
+
+[vars]
+LIBTOOL_VERSION = "2.6.2"
+
+[[components]]
+name = "libtool"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/libtool/libtool-${LIBTOOL_VERSION}.tar.gz", version = "${LIBTOOL_VERSION}", license = "GPL-2.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-static", "--libdir=/opt/forge/lib"],
+    verify = [{ file = "/opt/forge/bin/libtool" }, { file = "/opt/forge/bin/libtoolize" }] } },
+]
