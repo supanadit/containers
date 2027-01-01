@@ -18,7 +18,8 @@ RUN forge pack --verbose \
     --abi "${ABI}" \
     --license "GPL-3.0-or-later" \
     --var "GETTEXT_VERSION=${GETTEXT_VERSION}" \
-    /opt/forge.toml
+    /opt/forge.toml \
+    && mkdir -p /pkg/dev
 
 FROM scratch AS runtime
 LABEL org.opencontainers.image.title="pkg-gettext" \

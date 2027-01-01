@@ -31,7 +31,8 @@ RUN forge pack --verbose \
     --dep "m4@${M4_VERSION}-r1" \
     --dep "perl@${PERL_VERSION}-r1" \
     --var "LIBTOOL_VERSION=${LIBTOOL_VERSION}" \
-    /opt/forge.toml
+    /opt/forge.toml \
+    && mkdir -p /pkg/dev
 
 FROM scratch AS runtime
 LABEL org.opencontainers.image.title="pkg-libtool" \
