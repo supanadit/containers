@@ -211,10 +211,10 @@ jobs:
             BISON_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/bison:3.8.2-r1
             FLEX_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/flex:2.6.4-r1
             PERL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/perl:5.42.3-r1
-            GETTEXT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/gettext:1.0-r1
+            GETTEXT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/gettext:1.0-r2
             AUTOCONF_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/autoconf:2.73-r1
             AUTOMAKE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/automake:1.20-r2
-            LIBTOOL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libtool:2.6.2-r1
+            LIBTOOL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libtool:2.6.2-r2
             CMAKE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/cmake:4.5.2-r1
             NINJA_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ninja:1.13.2-r1
             GIT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/git:2.98.0-r1
