@@ -177,10 +177,14 @@ jobs:
           # evict each other's layers.
           cache-from: type=gha,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}-${{ matrix.platform }}
+          # TARGETARCH must be explicit: the Dockerfiles declare ARG TARGETARCH=amd64
+          # inside stages, which shadows BuildKit's automatic platform ARG. Without
+          # this the arm64 image receives the amd64 forge binary (Exec format error).
           build-args: |
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
             ABI=${{ needs.parse.outputs.abi }}
+            TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
             BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r1
             BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.4.0-r2
@@ -226,7 +230,10 @@ jobs:
         platform: ${{ fromJSON(needs.parse.outputs.platforms_json) }}
     env:
       # Shared build args, single source of truth so runtime and dev cannot drift.
+      # TARGETARCH is passed explicitly: the Dockerfiles declare ARG TARGETARCH=amd64
+      # inside stages, which shadows BuildKit's automatic platform ARG.
       PKG_ARGS: |
+        TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
         BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r1
         BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.4.0-r2
         OPENSSL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-r1
