@@ -147,16 +147,23 @@ jobs:
             exit 1
           fi
 
+  # Build and merge are split because two jobs cannot both own one tag: the last
+  # push wins, leaving a single-arch image. Each platform job pushes by digest and
+  # the merge job assembles the multi-arch index with buildx imagetools.
   build-base:
     if: needs.parse.outputs.kind == 'single'
     needs: parse
     # One job per platform so linux/arm64 builds natively instead of under QEMU.
-    # ARM_RUNNER can be overridden as a repo variable without editing this file.
+    # ARM_RUNNER (repo variable) can override the ARM runner label.
     runs-on: ${{ matrix.platform == 'linux/arm64' && (vars.ARM_RUNNER || 'ubuntu-24.04-arm') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(needs.parse.outputs.platforms_json) }}
+        include:
+          - platform: linux/amd64
+            arch: amd64
+          - platform: linux/arm64
+            arch: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -165,21 +172,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push base image
+      # TARGETARCH must be explicit: the Dockerfiles declare ARG TARGETARCH=amd64
+      # inside stages, which shadows BuildKit's automatic platform ARG. Without it
+      # the arm64 image receives the amd64 forge binary (Exec format error).
+      - name: Build base image by digest
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: ${{ needs.parse.outputs.context }}
           file: ${{ needs.parse.outputs.dockerfile }}
           platforms: ${{ matrix.platform }}
-          push: true
-          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.tag }}
-          # Cache is scoped per platform: sharing one scope lets the two arches
-          # evict each other's layers.
+          outputs: type=image,name=${{ needs.parse.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=base-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.tag }}-${{ matrix.platform }}
-          # TARGETARCH must be explicit: the Dockerfiles declare ARG TARGETARCH=amd64
-          # inside stages, which shadows BuildKit's automatic platform ARG. Without
-          # this the arm64 image receives the amd64 forge binary (Exec format error).
           build-args: |
             BUILD_DATE=${{ github.event.head_commit.timestamp }}
             VCS_REF=${{ github.sha }}
@@ -215,6 +220,52 @@ jobs:
             GIT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/git:2.98.0-r1
             PYTHON_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/python:3.13.18-r1
             MESON_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/meson:1.13.1-r1
+      - name: Export digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="${{ runner.temp }}/digests"
+          mkdir -p "$dir"
+          digest="${{ steps.build.outputs.digest }}"
+          [ -n "$digest" ] || { echo "no digest produced" >&2; exit 1; }
+          touch "$dir/${digest#sha256:}"
+      - name: Upload digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-base-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-base:
+    if: needs.parse.outputs.kind == 'single'
+    needs: [parse, build-base]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-base-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create multi-arch index
+        shell: bash
+        env:
+          IMAGE: ${{ needs.parse.outputs.image }}
+          TAG: ${{ needs.parse.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "${{ runner.temp }}/digests"
+          shopt -s nullglob
+          refs=()
+          for f in *; do refs+=("${IMAGE}@sha256:${f}"); done
+          [ ${#refs[@]} -gt 0 ] || { echo "no digests downloaded" >&2; exit 1; }
+          docker buildx imagetools create -t "${IMAGE}:${TAG}" "${refs[@]}"
 
   build-pkg:
     if: needs.parse.outputs.kind == 'pkg'
@@ -222,16 +273,18 @@ jobs:
     # One job per platform: linux/arm64 compiles natively on an ARM runner instead
     # of under QEMU, which was 10-15x slower for C/C++ (cmake, gettext, git).
     # runtime -> dev stay sequential inside the job so dev reuses runtime's cache.
-    # ARM_RUNNER can be overridden as a repo variable without editing this file.
     runs-on: ${{ matrix.platform == 'linux/arm64' && (vars.ARM_RUNNER || 'ubuntu-24.04-arm') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(needs.parse.outputs.platforms_json) }}
+        include:
+          - platform: linux/amd64
+            arch: amd64
+          - platform: linux/arm64
+            arch: arm64
     env:
       # Shared build args, single source of truth so runtime and dev cannot drift.
-      # TARGETARCH is passed explicitly: the Dockerfiles declare ARG TARGETARCH=amd64
-      # inside stages, which shadows BuildKit's automatic platform ARG.
+      # TARGETARCH is passed explicitly for the same reason as in build-base.
       PKG_ARGS: |
         TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
         BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r1
@@ -280,15 +333,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push runtime target
+      - name: Build runtime target by digest
+        id: runtime
         uses: docker/build-push-action@v6
         with:
           context: ${{ needs.parse.outputs.context }}
           file: ${{ needs.parse.outputs.dockerfile }}
           target: runtime
           platforms: ${{ matrix.platform }}
-          push: true
-          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-${{ needs.parse.outputs.revision }}
+          outputs: type=image,name=${{ needs.parse.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
           build-args: |
@@ -297,15 +350,15 @@ jobs:
             ABI=${{ needs.parse.outputs.abi }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
             ${{ env.PKG_ARGS }}
-      - name: Build and push dev target
+      - name: Build dev target by digest
+        id: dev
         uses: docker/build-push-action@v6
         with:
           context: ${{ needs.parse.outputs.context }}
           file: ${{ needs.parse.outputs.dockerfile }}
           target: dev
           platforms: ${{ matrix.platform }}
-          push: true
-          tags: ${{ needs.parse.outputs.image }}:${{ needs.parse.outputs.version }}-dev-${{ needs.parse.outputs.revision }}
+          outputs: type=image,name=${{ needs.parse.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=pkg-${{ needs.parse.outputs.abi }}-${{ needs.parse.outputs.name }}-${{ needs.parse.outputs.version }}-${{ matrix.platform }}
           build-args: |
@@ -314,3 +367,61 @@ jobs:
             ABI=${{ needs.parse.outputs.abi }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
             ${{ env.PKG_ARGS }}
+      - name: Export digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="${{ runner.temp }}/digests"
+          mkdir -p "$dir"
+          rt="${{ steps.runtime.outputs.digest }}"
+          dv="${{ steps.dev.outputs.digest }}"
+          [ -n "$rt" ] || { echo "no runtime digest" >&2; exit 1; }
+          [ -n "$dv" ] || { echo "no dev digest" >&2; exit 1; }
+          touch "$dir/runtime-${rt#sha256:}"
+          touch "$dir/dev-${dv#sha256:}"
+      - name: Upload digests
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-pkg-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-pkg:
+    if: needs.parse.outputs.kind == 'pkg'
+    needs: [parse, build-pkg]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-pkg-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create multi-arch indexes
+        shell: bash
+        env:
+          IMAGE: ${{ needs.parse.outputs.image }}
+          VERSION: ${{ needs.parse.outputs.version }}
+          REVISION: ${{ needs.parse.outputs.revision }}
+        run: |
+          set -euo pipefail
+          cd "${{ runner.temp }}/digests"
+          shopt -s nullglob
+          runtime=(); dev=()
+          for f in *; do
+            case "$f" in
+              runtime-*) runtime+=("${IMAGE}@sha256:${f#runtime-}");;
+              dev-*)     dev+=("${IMAGE}@sha256:${f#dev-}");;
+              *) echo "unexpected digest file: $f" >&2; exit 1;;
+            esac
+          done
+          [ ${#runtime[@]} -gt 0 ] || { echo "no runtime digests" >&2; exit 1; }
+          [ ${#dev[@]} -gt 0 ] || { echo "no dev digests" >&2; exit 1; }
+          docker buildx imagetools create -t "${IMAGE}:${VERSION}-${REVISION}" "${runtime[@]}"
+          docker buildx imagetools create -t "${IMAGE}:${VERSION}-dev-${REVISION}" "${dev[@]}"
