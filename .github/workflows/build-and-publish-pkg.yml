@@ -192,7 +192,7 @@ jobs:
             TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
             BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r3
-            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.5.0-r3
+            BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.5.1-r1
             BASE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/runtime:r1
             CA_CERTIFICATES_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ca-certificates:2026-12-01-r1
             ZLIB_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zlib:1.3.1-r1
@@ -288,7 +288,7 @@ jobs:
       PKG_ARGS: |
         TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
         BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r3
-        BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.5.0-r3
+        BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.5.1-r1
         OPENSSL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-r1
         OPENSSL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-dev-r1
         ZLIB_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/zlib:1.3.1-r1
