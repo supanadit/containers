@@ -1,0 +1,28 @@
+[project]
+name = "tzdata"
+description = "IANA time zone database compiled with the system zic"
+no_cache = true
+
+[vars]
+TZDATA_VERSION = "2026f"
+
+[[components]]
+name = "tzdata"
+ops = [
+  # tzdata ships a Makefile whose `install` target depends on tzselect.ksh from the
+  # separate tzcode tarball, and whose `zones` target rebuilds zic from tzcode too.
+  # Neither is needed: adam already carries zic (glibc's libc-bin), and zic accepts
+  # every zone source file in one invocation. So we compile the database directly.
+  { source_install = { type = "archive", url = "https://data.iana.org/time-zones/releases/tzdata${TZDATA_VERSION}.tar.gz", version = "${TZDATA_VERSION}", license = "Public-Domain", strategy = "none",
+    after = [
+      { exec = { cmd = "/usr/sbin/zic", args = ["-d", "${FORGE_DESTDIR}/opt/forge/share/zoneinfo",
+          "africa", "antarctica", "asia", "australasia", "europe",
+          "northamerica", "southamerica", "etcetera", "backward", "factory"] } },
+      { copy = [
+        { from = "zone.tab", to = "${FORGE_DESTDIR}/opt/forge/share/zoneinfo/zone.tab" },
+        { from = "zone1970.tab", to = "${FORGE_DESTDIR}/opt/forge/share/zoneinfo/zone1970.tab" },
+        { from = "iso3166.tab", to = "${FORGE_DESTDIR}/opt/forge/share/zoneinfo/iso3166.tab" },
+      ] },
+    ],
+    verify = [{ file = "/opt/forge/share/zoneinfo/UTC" }, { file = "/opt/forge/share/zoneinfo/Asia/Jakarta" }] } },
+]
