@@ -11,7 +11,7 @@ SQLITE_CODE = "3550000"
 [[components]]
 name = "sqlite"
 ops = [
-  { source_install = { type = "archive", url = "https://www.sqlite.org/${SQLITE_YEAR}/sqlite-autoconf-${SQLITE_CODE}.tar.gz", version = "${SQLITE_VERSION}", license = "blessing", strategy = "configure", prefix = "/opt/forge",
+  { source_install = { type = "archive", url = "https://www.sqlite.org/${SQLITE_YEAR}/sqlite-autoconf-${SQLITE_CODE}.tar.gz", version = "${SQLITE_VERSION}", license = "blessing", strategy = "configure", prefix = "/opt/forge", env = { LDFLAGS = "-Wl,-soname,libsqlite3.so.0" },
     flags = ["--disable-static", "--libdir=/opt/forge/lib", "--enable-fts5"],
     verify = [{ file = "/opt/forge/lib/libsqlite3.so" }, { file = "/opt/forge/bin/sqlite3" }] } },
 ]
