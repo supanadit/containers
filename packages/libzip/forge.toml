@@ -1,0 +1,14 @@
+[project]
+name = "libzip"
+description = "Zip archive library (PHP zip extension)"
+no_cache = true
+
+[vars]
+LIBZIP_VERSION = "1.11.4"
+
+[[components]]
+name = "libzip"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/nih-at/libzip/releases/download/v${LIBZIP_VERSION}/libzip-${LIBZIP_VERSION}.tar.gz", version = "${LIBZIP_VERSION}", license = "BSD-3-Clause", strategy = "cmake", prefix = "/opt/forge", flags = ["-DBUILD_SHARED_LIBS=ON", "-DBUILD_DOC=OFF", "-DBUILD_EXAMPLES=OFF", "-DBUILD_REGRESS=OFF", "-DBUILD_TOOLS=OFF", "-DENABLE_BZIP2=ON", "-DENABLE_ZLIB=ON", "-DENABLE_LZMA=OFF", "-DENABLE_OPENSSL=ON"],
+    verify = [{ file = "/opt/forge/lib/libzip.so.5" }] } },
+]

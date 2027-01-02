@@ -1,0 +1,14 @@
+[project]
+name = "freetype"
+description = "FreeType font rendering (PHP GD)"
+no_cache = true
+
+[vars]
+FREETYPE_VERSION = "2.14.1"
+
+[[components]]
+name = "freetype"
+ops = [
+  { source_install = { type = "archive", url = "https://download.savannah.gnu.org/releases/freetype/freetype-${FREETYPE_VERSION}.tar.xz", version = "${FREETYPE_VERSION}", license = "FTL", strategy = "configure", prefix = "/opt/forge", flags = ["--disable-static", "--with-png=yes", "--with-zlib=yes", "--without-brotli", "--without-harfbuzz"],
+    verify = [{ file = "/opt/forge/lib/libfreetype.so.6" }] } },
+]

@@ -1,0 +1,14 @@
+[project]
+name = "gmp"
+description = "GNU MP arbitrary precision arithmetic (PHP gmp extension)"
+no_cache = true
+
+[vars]
+GMP_VERSION = "6.3.0"
+
+[[components]]
+name = "gmp"
+ops = [
+  { source_install = { type = "archive", url = "https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VERSION}.tar.xz", version = "${GMP_VERSION}", license = "LGPL-3.0-or-later", strategy = "configure", prefix = "/opt/forge", env = { ABI = "" }, flags = ["--disable-static", "--enable-cxx"],
+    verify = [{ file = "/opt/forge/lib/libgmp.so.10" }] } },
+]

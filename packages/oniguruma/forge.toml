@@ -1,0 +1,14 @@
+[project]
+name = "oniguruma"
+description = "Oniguruma regex library (PHP mbstring backend)"
+no_cache = true
+
+[vars]
+ONIGURUMA_VERSION = "6.9.10"
+
+[[components]]
+name = "oniguruma"
+ops = [
+  { source_install = { type = "archive", url = "https://github.com/kkos/oniguruma/releases/download/v${ONIGURUMA_VERSION}/onig-${ONIGURUMA_VERSION}.tar.gz", version = "${ONIGURUMA_VERSION}", license = "BSD-2-Clause", strategy = "configure", prefix = "/opt/forge", flags = ["--disable-static"],
+    verify = [{ file = "/opt/forge/bin/onig-config" }] } },
+]

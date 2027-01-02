@@ -1,0 +1,14 @@
+[project]
+name = "libpng"
+description = "PNG reference library (PHP GD)"
+no_cache = true
+
+[vars]
+LIBPNG_VERSION = "1.6.50"
+
+[[components]]
+name = "libpng"
+ops = [
+  { source_install = { type = "archive", url = "https://downloads.sourceforge.net/project/libpng/libpng16/${LIBPNG_VERSION}/libpng-${LIBPNG_VERSION}.tar.gz", version = "${LIBPNG_VERSION}", license = "Libpng", strategy = "configure", prefix = "/opt/forge", flags = ["--disable-static"],
+    verify = [{ file = "/opt/forge/lib/libpng16.so.16" }] } },
+]

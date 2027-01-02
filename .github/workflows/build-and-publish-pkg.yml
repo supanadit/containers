@@ -331,6 +331,8 @@ jobs:
         MESON_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/meson:1.13.1-r3
         NINJA_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ninja:1.13.2-r1
         GIT_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/git:2.98.0-r1
+        LIBPNG_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libpng:1.6.50-r1
+        LIBPNG_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/libpng:1.6.50-dev-r1
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
