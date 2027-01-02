@@ -1,0 +1,15 @@
+[project]
+name = "procps"
+description = "procps-ng system utilities (ps, top, free, vmstat, pgrep, sysctl, watch)"
+no_cache = true
+
+[vars]
+PROCPS_VERSION = "4.0.5"
+
+[[components]]
+name = "procps"
+ops = [
+  { source_install = { type = "archive", url = "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-${PROCPS_VERSION}.tar.xz", version = "${PROCPS_VERSION}", license = "GPL-2.0-or-later", strategy = "configure", prefix = "/opt/forge",
+    flags = ["--disable-static", "--disable-nls", "--without-systemd", "--without-elogind"],
+    verify = [{ file = "/opt/forge/bin/ps" }, { file = "/opt/forge/bin/pgrep" }] } },
+]
