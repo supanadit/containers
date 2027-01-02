@@ -191,7 +191,7 @@ jobs:
             ABI=${{ needs.parse.outputs.abi }}
             TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
             ${{ needs.parse.outputs.version_arg }}=${{ needs.parse.outputs.version }}
-            BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r2
+            BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r3
             BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.5.0-r3
             BASE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/runtime:r1
             CA_CERTIFICATES_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/ca-certificates:2026-12-01-r1
@@ -287,7 +287,7 @@ jobs:
       # TARGETARCH is passed explicitly for the same reason as in build-base.
       PKG_ARGS: |
         TARGETARCH=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
-        BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r2
+        BASE_ADAM_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/adam:r3
         BASE_FORGE_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/base/${{ needs.parse.outputs.abi }}/forge:1.5.0-r3
         OPENSSL_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-r1
         OPENSSL_DEV_IMAGE=ghcr.io/${{ needs.parse.outputs.owner }}/containers/pkg/${{ needs.parse.outputs.abi }}/openssl:3.0.22-dev-r1
