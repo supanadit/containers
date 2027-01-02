@@ -1,0 +1,23 @@
+[project]
+name = "libpq"
+description = "PostgreSQL client library (libpq) and headers, without the server"
+no_cache = true
+
+[vars]
+LIBPQ_VERSION = "18.7"
+
+[[components]]
+name = "libpq"
+ops = [
+  # Build only src/interfaces/libpq. install_target = "none" stops forge from
+  # running a top-level `make install`, which would ship the whole server.
+  { source_install = { type = "archive", url = "https://ftp.postgresql.org/pub/source/v${LIBPQ_VERSION}/postgresql-${LIBPQ_VERSION}.tar.gz", version = "${LIBPQ_VERSION}", license = "PostgreSQL", strategy = "configure", prefix = "/opt/forge", install_target = "none",
+    build_target = "src/interfaces/libpq",
+    flags = ["--without-readline", "--without-icu", "--without-zlib", "--with-openssl"],
+    after = [
+      { exec = { cmd = "make", args = ["-C", "src/interfaces/libpq", "install", "DESTDIR=${FORGE_DESTDIR}"] } },
+      { exec = { cmd = "make", args = ["-C", "src/include", "install", "DESTDIR=${FORGE_DESTDIR}"] } },
+      { exec = { cmd = "make", args = ["-C", "src/bin/pg_config", "install", "DESTDIR=${FORGE_DESTDIR}"] } },
+    ],
+    verify = [{ file = "/opt/forge/lib/libpq.so.5" }, { file = "/opt/forge/include/libpq-fe.h" }] } },
+]
